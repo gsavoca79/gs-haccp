@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b0a">
 
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GS HACCP · Giuseppe Savoca Private Luxury Chef</title>
 <style>
 :root{
@@ -75,6 +75,26 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .thumb{width:55px;height:55px;object-fit:cover;border:1px solid var(--line);cursor:pointer}
 .ing{display:grid;grid-template-columns:1.618fr 1fr auto;gap:8px;margin-bottom:8px}
 .tr{margin:2px 0;padding-left:var(--s4);border-left:1px solid var(--line)}
+
+/* adattamento automatico a qualsiasi schermo */
+html,body{max-width:100%;overflow-x:hidden}
+*{min-width:0}nav button{flex:none}
+img,canvas,video,svg{max-width:100%;height:auto}
+.grid>*{min-width:0}
+.card{overflow-wrap:anywhere}
+.tw,#view>div:has(>table){overflow-x:auto}
+.brandrow{flex-wrap:wrap;row-gap:var(--s2);padding-left:max(var(--s4),env(safe-area-inset-left));padding-right:max(var(--s4),env(safe-area-inset-right))}
+.prn{flex-wrap:wrap}
+@media(max-width:820px){
+  .brandrow{padding:var(--s2) var(--s3)}
+  .brandrow b{letter-spacing:.12em}.brandrow small{letter-spacing:.1em}
+  .opx{margin-left:auto}.opx span{display:none}
+  .prn{margin-left:0;flex:1 1 100%;font-size:11px;gap:6px}
+  #sbadge{margin-left:auto!important}
+  .bar>.b,.bar>button,.bar>a{flex:1 1 auto}
+  dialog{width:calc(100vw - 24px);max-width:none}
+  table{display:block;overflow-x:auto}
+}
 @media print{
   body{background:#fff;color:#000}header.top,#toast,.noprint,.bar{display:none!important}
   .card,.kpi{background:#fff;border:1px solid #999;color:#000}h2,h3,.kpi b{color:#000}td,th{border-color:#bbb;color:#000}main{max-width:none;padding:0}
@@ -88,7 +108,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
     <div class="mono">GS</div>
     <div><b>GIUSEPPE SAVOCA</b><small>Private Luxury Chef · HACCP</small></div>
     <div class="opx"><span>Operatore</span><select id="opsel" onchange="A.setOp(this.value)"></select></div>
-    <div class="prn"><span class="dot" id="pdot"></span><span id="pname">Stampante non collegata</span></div>
+    <div class="prn"><span class="dot" id="pdot"></span><span id="pname">Stampante non collegata</span><span id="sbadge" style="margin-left:13px"></span></div>
   </div>
   <nav id="nav"></nav>
 </header>
@@ -127,13 +147,14 @@ const AL=Object.fromEntries(ALLERGENI);
 const LOCS=['Frigo','Freezer','Dispensa','Cantina','Abbattitore','Banco/servizio'];
 const METHODS={frigo:{t:'Frigo 0–4 °C',d:3},sottovuoto:{t:'Sottovuoto in frigo',d:7},congelato:{t:'Abbattuto e congelato −18 °C',d:90},ambiente:{t:'Temperatura ambiente',d:1}};
 const UNITS=['kg','g','l','ml','pz','conf'];
-const DEF={model:'B1',w:50,h:30,density:3,rotate:0,chunk:100,fridgeMax:4,freezerMax:-18,blastEnd:3,blastMin:90,openDays:3,units:['Frigo 1','Freezer 1','Abbattitore'],brand:'GIUSEPPE SAVOCA · PRIVATE LUXURY CHEF',dimSwap:false,qr:true,qrLevel:1,qrBase:'',blastFridgeDays:5,blastFreezerDays:90,thawDays:2,thawQuickDays:0,operators:['Giuseppe Savoca'],operator:'Giuseppe Savoca',aiKey:''};
+const DEF={model:'B1',w:50,h:30,density:3,rotate:0,chunk:100,fridgeMax:4,freezerMax:-18,blastEnd:3,blastMin:90,openDays:3,units:['Frigo 1','Freezer 1','Abbattitore'],brand:'GIUSEPPE SAVOCA · PRIVATE LUXURY CHEF',dimSwap:false,qr:true,qrLevel:1,qrBase:'',blastFridgeDays:5,blastFreezerDays:90,thawDays:2,thawQuickDays:0,operators:['Giuseppe Savoca'],operator:'Giuseppe Savoca',aiKey:'',ghRepo:'gsavoca79/gs-haccp-dati',ghToken:'',lastSync:0};
 const KEY='gs_haccp_v1';
 let S=null;
 function blank(){return {settings:{...DEF},suppliers:[],items:[],temps:[],docs:[],log:[],mins:{},counters:{}}}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);const b=blank();return {...b,...o,settings:{...DEF,...(o.settings||{})}}}}catch(e){}return blank()}
 let memOnly=false;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!memOnly){memOnly=true;toast('Attenzione: il browser non permette di salvare. Esporta un backup dal Registro.',5000)}}}
+function save(){saveRaw();schedSync()}
+function saveRaw(){try{stamp()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!memOnly){memOnly=true;toast('Attenzione: il browser non permette di salvare. Esporta un backup dal Registro.',5000)}}}
 function nextId(p){const d=ymd().replace(/-/g,'').slice(2);const k=p+d;S.counters[k]=(S.counters[k]||0)+1;return p+'-'+d+'-'+z2(S.counters[k])}
 
 /* foto in IndexedDB */
@@ -522,7 +543,7 @@ V.etichette=()=>{
 AFTER.etichette=()=>{A.lbl();paintPrn()};
 function paintPrn(){const e=$('#l_prn');if(!e)return;const m=MODELS[S.settings.model];
   e.innerHTML='<p>'+esc(m.name)+' · '+(NB.connected?'<span class="tag ok">collegata a '+esc(NB.name)+'</span>':'<span class="tag warn">non collegata</span>')+'</p><div class="bar">'+(NB.connected?'<button class="b g s" onclick="A.disc()">Scollega</button>':'<button class="b s" onclick="A.conn()">Collega via Bluetooth</button>')+'<button class="b g s" onclick="A.go(\'imp\')">Modello e formato</button></div>'+
-  '<div class="note">Il Bluetooth web funziona con Chrome su Mac, Windows e Android. Da iPhone usa “Condividi immagine” e stampa dall\'app NIIMBOT.</div><div id="l_prog"></div>'}
+  (navigator.bluetooth?'<div class="note">Il Bluetooth web funziona con Chrome su Mac, Windows e Android.</div>':'<div class="note">Su questo dispositivo la stampa passa dall\'app NIIMBOT (“Condividi immagine”) oppure da Bluefy, un browser gratuito con Bluetooth.</div><div class="bar"><button class="b g s" onclick="A.noBt()">Come stampare da qui</button></div>')+'<div id="l_prog"></div>'}
 
 /* ---- Temperature ---- */
 V.temp=()=>{
@@ -582,7 +603,7 @@ V.imp=()=>{
   '<label>Operatori (uno per riga)</label><textarea id="s_ops" rows="3">'+esc((s.operators||[]).join('\n'))+'</textarea><div class="note">L\'operatore attivo si sceglie in alto a destra e viene registrato su ricevimenti, preparazioni, abbattimenti, decongelazioni, scarichi, temperature e stampe.</div>'+
   '<label>Chiave IA Claude (facoltativa, per letture più precise)</label><input id="s_aik" type="password" autocomplete="off" placeholder="sk-ant-… (vuoto = lettura gratuita sul dispositivo)" value="'+esc(s.aiKey||'')+'"><div class="note">Senza chiave la foto viene letta sul dispositivo, senza inviarla a nessuno. Con la chiave la foto viene inviata ad Anthropic per una lettura più accurata. La chiave resta solo su questo dispositivo.</div>'+
   '<label>Apparecchi per le temperature (uno per riga)</label><textarea id="s_un" rows="4">'+esc(s.units.join('\n'))+'</textarea><div class="bar"><button class="b" onclick="A.saveSet()">Salva</button></div>'+
-  '<div class="note">Questi valori sono punti di partenza: verifica sempre che coincidano con il tuo manuale di autocontrollo.</div></div></div>';
+  '<div class="note">Questi valori sono punti di partenza: verifica sempre che coincidano con il tuo manuale di autocontrollo.</div></div>'+syCard()+'</div>';
 };
 
 /* ===================== azioni ===================== */
@@ -654,12 +675,13 @@ const A={
     $('#l_info').textContent='Formato '+S.settings.w+' × '+S.settings.h+' mm · '+cv.width+' × '+cv.height+' punti'+(S.settings.qr===false?'':cv.dataset.qr==='no'?' · QR non inserito: spazio insufficiente (usa un formato più grande)':cv.dataset.qr?' · QR '+cv.dataset.qr:'');
   },
   size(){const [w,h]=val('l_size').split('x').map(Number);S.settings.w=w;S.settings.h=h;save();A.lbl()},
-  async conn(){try{await NB.connect();toast('Collegata: '+NB.name);paintPrn()}catch(e){if(e&&e.name==='NotFoundError')return;toast(e.message||String(e),5000)}},
+  async conn(){if(!navigator.bluetooth)return A.noBt();try{await NB.connect();toast('Collegata: '+NB.name);paintPrn()}catch(e){if(e&&e.name==='NotFoundError')return;toast(e.message||String(e),5000)}},
   disc(){NB.disconnect();paintPrn()},
   async print(){
     const btn=$('#l_print');
     try{
       if(L.kind!=='libera'&&!L.itemId)return toast('Scegli un lotto');
+      if(!navigator.bluetooth)return A.noBt();
       if(!NB.connected){await NB.connect()}
       btn.disabled=true;const bmp=toBitmap($('#l_cv'));
       await NB.print(bmp,L.copies,p=>{const e=$('#l_prog');if(e)e.innerHTML='<small>Stampa… '+p+'%</small>'});
@@ -682,11 +704,11 @@ const A={
   reg(){regFrom=val('g_a')||regFrom;regTo=val('g_b')||regTo;render()},
   trace(q){traceQ=q;$('#tr').innerHTML=traceHtml(q)},
   csv(){const h=['id','tipo','prodotto','fornitore','lotto_fornitore','ricevuto_o_prodotto','scadenza','quantita','residuo','unita','zona','allergeni','senza_glutine','stato','operatore','abbattuto','decongelato'];const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const lines=[h.join(',')].concat(S.items.map(i=>[i.id,i.type,i.name,i.supplier,i.supLot,i.received||i.made,i.expiry,i.qty,i.qtyLeft,i.unit,i.loc,(i.allergens||[]).join('/'),i.gf?'si':'no',i.status||'ok',i.op||'',i.blast?blastTxt(i.blast)+' ('+(i.blast.op||'')+')':'',i.thaw?i.thaw.t+' ('+(i.thaw.op||'')+')':''].map(q).join(',')));dl(lines.join('\n'),'lotti_haccp.csv','text/csv')},
-  async backup(){const o={...S,photos:await idb.all()};dl(JSON.stringify(o),'backup_gs_haccp_'+ymd()+'.json','application/json')},
-  async restore(f){if(!f)return;try{const o=JSON.parse(await f.text());const ph=o.photos||{};delete o.photos;S={...blank(),...o,settings:{...DEF,...(o.settings||{})}};for(const k in ph)await idb.put(k,ph[k]);save();toast('Backup ripristinato');render()}catch(e){toast('File non valido')}},
+  async backup(){const st={...S.settings};delete st.ghToken;delete st.aiKey;const o={...S,settings:st,photos:await idb.all()};dl(JSON.stringify(o),'backup_gs_haccp_'+ymd()+'.json','application/json')},
+  async restore(f){if(!f)return;try{const o=JSON.parse(await f.text());const ph=o.photos||{};delete o.photos;const keep={ghToken:S.settings.ghToken,ghRepo:S.settings.ghRepo,aiKey:S.settings.aiKey};S={...blank(),...o,settings:{...DEF,...(o.settings||{}),...keep}};for(const k in ph)await idb.put(k,ph[k]);save();toast('Backup ripristinato');render()}catch(e){toast('File non valido')}},
   /* impostazioni */
   model(){const m=val('s_model');S.settings.model=m;const cls=MODELS[m].head>100?'B':'D';S.settings.w=SIZES[cls][0][0];S.settings.h=SIZES[cls][0][1];save();render()},
-  saveSet(){const s=S.settings;s.model=val('s_model');const [w,h]=val('s_size').split('x').map(Number);s.w=w;s.h=h;s.density=Math.min(5,Math.max(1,parseInt(val('s_den'))||3));s.rotate=+val('s_rot');s.chunk=+val('s_chunk');s.dimSwap=$('#s_swap').checked;s.qr=$('#s_qr').checked;s.qrBase=val('s_qrb').trim();s.qrLevel=+val('s_qrl');s.brand=val('s_brand');s.aiKey=val('s_aik');
+  saveSet(){const s=S.settings;s.model=val('s_model');const [w,h]=val('s_size').split('x').map(Number);s.w=w;s.h=h;s.density=Math.min(5,Math.max(1,parseInt(val('s_den'))||3));s.rotate=+val('s_rot');s.chunk=+val('s_chunk');s.dimSwap=$('#s_swap').checked;s.qr=$('#s_qr').checked;s.qrBase=val('s_qrb').trim();s.qrLevel=+val('s_qrl');s.brand=val('s_brand');s.aiKey=val('s_aik');if($('#s_ghr')){s.ghRepo=val('s_ghr');s.ghToken=val('s_ght')}
     s.fridgeMax=num(val('s_fr'));s.freezerMax=num(val('s_fz'));s.blastEnd=num(val('s_be'));s.blastMin=num(val('s_bm'));s.openDays=parseInt(val('s_od'))||3;s.blastFridgeDays=parseInt(val('s_bfd'))||5;s.blastFreezerDays=parseInt(val('s_bzd'))||90;s.thawDays=Math.max(0,parseInt(val('s_td')));if(isNaN(s.thawDays))s.thawDays=2;s.thawQuickDays=Math.max(0,parseInt(val('s_tq'))||0);s.mdays={};for(const k in METHODS)s.mdays[k]=parseInt(val('s_m_'+k))||METHODS[k].d;s.operators=val('s_ops').split('\n').map(x=>x.trim()).filter(Boolean);if(!s.operators.length)s.operators=['Operatore'];if(!s.operators.includes(s.operator))s.operator=s.operators[0];s.units=val('s_un').split('\n').map(x=>x.trim()).filter(Boolean);if(!s.units.length)s.units=DEF.units;save();toast('Impostazioni salvate');render()}
 };
 /* ---- scansione: foto → testo (OCR sul dispositivo) o IA Claude (facoltativa) → campi ---- */
@@ -786,6 +808,119 @@ Object.assign(A,{
 });
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
+/* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
+const APP_VER='2026-12-06.3';
+const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
+const SYNC={busy:false,t:null,applying:false,last:0};
+const HKEY='gs_haccp_h1';
+let HM={};try{HM=JSON.parse(localStorage.getItem(HKEY)||'{}')}catch(e){}
+function hsh(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h}
+/* segna con l'ora ogni lotto modificato: serve a decidere quale versione vince quando due dispositivi cambiano lo stesso lotto */
+function stamp(){const n=Date.now();for(const it of S.items){const {u,...r}=it;const h=hsh(JSON.stringify(r));if(HM[it.id]===undefined){HM[it.id]=h;if(!it.u)it.u=n}else if(HM[it.id]!==h){HM[it.id]=h;it.u=n}}try{localStorage.setItem(HKEY,JSON.stringify(HM))}catch(e){}}
+function stable(o){if(Array.isArray(o))return '['+o.map(stable).join(',')+']';if(o&&typeof o==='object')return '{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}';return JSON.stringify(o===undefined?null:o)}
+const pickD=()=>({items:S.items,temps:S.temps,docs:S.docs,log:S.log,suppliers:S.suppliers,mins:S.mins,counters:S.counters});
+function mergeData(L,R){
+  R=R||{};
+  const desc=(ka,kb,ida,idb)=>ka!==kb?(ka<kb?1:-1):(ida<idb?1:ida>idb?-1:0);
+  const im=new Map();for(const x of (R.items||[]))im.set(x.id,x);
+  for(const x of (L.items||[])){const o=im.get(x.id);if(!o||(x.u||0)>=(o.u||0))im.set(x.id,x)}
+  const items=[...im.values()].sort((a,b)=>desc(a.received||a.made||'',b.received||b.made||'',a.id,b.id));
+  const uni=(a,b,key)=>{const m=new Map();for(const x of (b||[]))m.set(key(x),x);for(const x of (a||[]))m.set(key(x),x);return [...m.values()]};
+  const temps=uni(L.temps,R.temps,x=>[x.t,x.unit,x.kind,x.value,x.text].join('|')).sort((a,b)=>desc(a.t||'',b.t||'',a.unit||'',b.unit||''));
+  const docs=uni(L.docs,R.docs,x=>[x.type,x.number,x.date,x.supplier].join('|')).sort((a,b)=>desc(a.date||'',b.date||'',a.number||'',b.number||''));
+  const log=uni(L.log,R.log,x=>[x.t,x.type,x.itemId,x.qty,x.note].join('|')).sort((a,b)=>desc(a.t||'',b.t||'',a.itemId||'',b.itemId||''));
+  const suppliers=uni(L.suppliers,R.suppliers,x=>String(x.name||'').toLowerCase()).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const counters={...(R.counters||{})};for(const k in (L.counters||{}))counters[k]=Math.max(counters[k]||0,L.counters[k]);
+  return {items,temps,docs,log,suppliers,mins:{...(R.mins||{}),...(L.mins||{})},counters};
+}
+function applyData(d){S.items=d.items;S.temps=d.temps;S.docs=d.docs;S.log=d.log;S.suppliers=d.suppliers;S.mins=d.mins;S.counters=d.counters;HM={};for(const it of S.items){const {u,...r}=it;HM[it.id]=hsh(JSON.stringify(r))}}
+const b64e=s=>btoa(unescape(encodeURIComponent(s)));
+const b64d=s=>decodeURIComponent(escape(atob(String(s).replace(/\s/g,''))));
+const syncOn=()=>!!(S&&S.settings.ghToken&&/^[\w.\-]+\/[\w.\-]+$/.test(S.settings.ghRepo||''));
+async function ghReq(method,path,body,accept){
+  const s=S.settings;
+  const r=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:Object.assign({Authorization:'Bearer '+s.ghToken,Accept:accept||'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+  if(r.status===404&&method==='GET')return null;
+  if(!r.ok){const e=new Error(r.status===401?'Chiave non valida o scaduta':r.status===403?'La chiave non ha i permessi sul repository':r.status===404?'Repository non trovato: controlla il nome':r.status===409||r.status===422?'conflitto':'Errore GitHub '+r.status);e.status=r.status;throw e}
+  return accept&&/raw/.test(accept)?r.text():r.json();
+}
+async function ghGet(p){const R='/repos/'+S.settings.ghRepo;const j=await ghReq('GET',R+'/contents/'+p);if(!j)return null;
+  let t;if(j.content&&j.encoding==='base64')t=b64d(j.content);else{const b=await ghReq('GET',R+'/git/blobs/'+j.sha);t=b64d(b.content)}return {sha:j.sha,text:t}}
+const ghPut=(p,text,sha,msg)=>ghReq('PUT','/repos/'+S.settings.ghRepo+'/contents/'+p,{message:msg||'sync',content:b64e(text),sha:sha||undefined});
+function syMsg(m,bad){const e=document.getElementById('sy_st');if(e){e.textContent=m;e.style.color=bad?'var(--bad)':'var(--mut)'}const b=document.getElementById('sbadge');if(b){b.textContent=m.length>26?(bad?'Sync: errore':'Sync…'):m;b.style.color=bad?'var(--bad)':''}}
+const hhmm=()=>{const d=new Date();return z2(d.getHours())+':'+z2(d.getMinutes())};
+async function syncPhotos(){
+  const keys=new Set();for(const it of S.items)if(it.photo)keys.add(it.photo);for(const d of S.docs)if(d.photo)keys.add(d.photo);
+  if(!keys.size)return 0;
+  const R='/repos/'+S.settings.ghRepo;const list=await ghReq('GET',R+'/contents/photos');
+  const remote=new Set((Array.isArray(list)?list:[]).map(f=>f.name.replace(/\.txt$/,'')));
+  let n=0;
+  for(const k of keys){if(n>=12)break;
+    const have=await idb.get(k);
+    if(have&&!remote.has(k)){await ghPut('photos/'+k+'.txt',have,null,'foto');n++}
+    else if(!have&&remote.has(k)){const t=await ghReq('GET',R+'/contents/photos/'+k+'.txt',null,'application/vnd.github.raw');if(t){await idb.put(k,t);n++}}}
+  return n;
+}
+async function syncNow(manual){
+  if(!syncOn()){if(manual)toast('Inserisci repository e chiave nelle Impostazioni');return}
+  if(SYNC.busy)return;
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){syMsg('Offline: sincronizzo appena torna la rete',true);return}
+  SYNC.busy=true;syMsg('Sincronizzo…');
+  try{
+    saveRaw();let pulled=false;
+    for(let a=0;a<4;a++){
+      const rf=await ghGet('data.json');let R=null;
+      if(rf){try{R=JSON.parse(rf.text)}catch(e){throw new Error('Il file dati su GitHub non è leggibile')}}
+      const merged=mergeData(pickD(),R&&R.d);
+      const same=R&&stable(R.d)===stable(merged);
+      if(stable(merged)!==stable(pickD())){SYNC.applying=true;applyData(merged);saveRaw();SYNC.applying=false;pulled=true}
+      if(same)break;
+      try{await ghPut('data.json',JSON.stringify({v:1,t:new Date().toISOString(),d:pickD()}),rf&&rf.sha,'dati '+hhmm());break}
+      catch(e){if(e.status===409||e.status===422)continue;throw e}
+    }
+    let np=0;try{np=await syncPhotos()}catch(e){if(e.status===401||e.status===403)throw e}
+    S.settings.lastSync=Date.now();saveRaw();
+    syMsg('Sincronizzato alle '+hhmm());
+    if(np&&typeof hydrate==='function')hydrate();
+    if(pulled&&(manual||['oggi','magazzino','registro','temp'].includes(view)))render();
+    if(manual)toast('Sincronizzazione completata');
+  }catch(e){SYNC.applying=false;syMsg(e.message||String(e),true);if(manual)toast(e.message||String(e),5000)}
+  finally{SYNC.busy=false}
+}
+function schedSync(){if(SYNC.applying||!syncOn())return;clearTimeout(SYNC.t);SYNC.t=setTimeout(()=>syncNow(false),5000)}
+function importCode(c){
+  try{c=String(c||'').trim();const i=c.indexOf('sync=');if(i>=0)c=c.slice(i+5);c=c.replace(/^#/,'').replace(/^GSH1\./,'');
+    const o=JSON.parse(b64d(c));if(!/^[\w.\-]+\/[\w.\-]+$/.test(o.r||'')||typeof o.t!=='string'||o.t.length<20)return false;
+    S.settings.ghRepo=o.r;S.settings.ghToken=o.t;saveRaw();return true}catch(e){return false}
+}
+/* aggiornamenti dell'app */
+async function checkUpdate(manual){
+  if(!/^https?:/.test(location.protocol)){if(manual)toast('Questa copia si aggiorna reinstallandola dal Mac');return}
+  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);
+    if(m&&m[1]!==APP_VER){if(!document.getElementById('updb'))document.querySelector('header.top').insertAdjacentHTML('beforeend','<div id="updb" class="note noprint" style="margin:0;padding:8px 21px;display:flex;gap:13px;align-items:center"><span>È disponibile una nuova versione dell\'app.</span><button class="b s" onclick="A.applyUpdate()">Aggiorna ora</button></div>');if(manual)toast('Nuova versione disponibile')}
+    else if(manual)toast('L\'app è aggiornata ('+APP_VER+')')}
+  catch(e){if(manual)toast('Non riesco a controllare: sei online?')}
+}
+function syCard(){const s=S.settings;
+  return '<div class="card"><h3 style="margin-top:0">Sincronizzazione tra dispositivi</h3>'+
+  '<div class="note">I dati (lotti, temperature, documenti, foto) vengono copiati su un repository GitHub <b>privato</b> tuo e si uniscono tra Mac e iPhone. La chiave resta solo su questo dispositivo.</div>'+
+  '<label>Repository dei dati (proprietario/nome)</label><input id="s_ghr" placeholder="gsavoca79/gs-haccp-dati" value="'+esc(s.ghRepo||'')+'">'+
+  '<label>Chiave di accesso GitHub</label><input id="s_ght" type="password" autocomplete="off" placeholder="github_pat_…" value="'+esc(s.ghToken||'')+'">'+
+  '<div class="bar"><button class="b" onclick="A.saveSet();syncNow(true)">Salva e sincronizza</button><button class="b g" onclick="A.linkShow()">Collega un altro dispositivo</button><button class="b g" onclick="A.linkPaste()">Incolla codice</button></div>'+
+  '<div id="sy_st" class="mut" style="font-size:12px">'+(s.lastSync?'Ultima sincronizzazione: '+fmtDT(new Date(s.lastSync-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)):'Non ancora sincronizzato.')+'</div>'+
+  '<h3>Versione dell\'app</h3><div class="bar" style="align-items:center"><span class="mut">'+APP_VER+'</span><button class="b g s" onclick="checkUpdate(true)">Controlla aggiornamenti</button></div></div>';
+}
+Object.assign(A,{
+  async applyUpdate(){try{if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}location.reload()},
+  linkShow(){
+    if(!syncOn())return toast('Prima salva repository e chiave');
+    const code='GSH1.'+b64e(JSON.stringify({r:S.settings.ghRepo,t:S.settings.ghToken})),url=PAGES_URL+'#sync='+code;
+    let img='';try{const q=qrcode(0,'L');q.addData(url);q.make();img='<img alt="QR" style="width:220px;background:#fff;padding:8px" src="'+q.createDataURL(4,8)+'">'}catch(e){}
+    modal('Collega un altro dispositivo','<p>Sull\'altro dispositivo inquadra il QR con la fotocamera oppure incolla il codice in Impostazioni → “Incolla codice”.</p><div style="text-align:center">'+img+'</div><label>Codice</label><textarea id="m_code" rows="3" readonly>'+esc(code)+'</textarea><div class="note">Contiene la chiave di accesso: non fotografarlo e non condividerlo con altri.</div>','Copia il codice',()=>{try{navigator.clipboard.writeText(code);toast('Codice copiato')}catch(e){$('#m_code').select();toast('Selezionato: copialo a mano')}return false})},
+  linkPaste(){modal('Incolla il codice di collegamento','<label>Codice o indirizzo ricevuto</label><textarea id="m_c" rows="3"></textarea>','Collega',()=>{if(!importCode(val('m_c'))){toast('Codice non valido');return false}render();syncNow(true)})},
+  noBt(){modal('Stampa da questo dispositivo','<p>Questo browser non può collegarsi alla stampante via Bluetooth. Due strade:</p><p><b>1. App NIIMBOT.</b> Premi “Condividi immagine” e scegli l\'app NIIMBOT.</p><p><b>2. Bluefy</b>, un browser gratuito con Bluetooth: stampi direttamente da qui. I dati ti arrivano con la sincronizzazione.</p><div class="bar"><button class="b" onclick="$(\'#dlg\').close();A.share()">Condividi immagine</button><a class="b" style="text-decoration:none;background:none;color:var(--gold2);border:1px solid var(--gold)" href="bluefy://open?url='+encodeURIComponent(PAGES_URL)+'">Apri in Bluefy</a></div>',null)}
+});
+
 function dl(text,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function parseCSV(t){const rows=[];let r=[],c='',q=false;t=t.replace(/^\uFEFF/,'');for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','||ch===';'){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);rows.push(r);r=[];c=''}else c+=ch}if(c||r.length){r.push(c);rows.push(r)}return rows.filter(x=>x.some(y=>y.trim()))}
 
@@ -795,7 +930,13 @@ function parseCSV(t){const rows=[];let r=[],c='',q=false;t=t.replace(/^\uFEFF/,'
   /* durate personalizzate */
   const md=S.settings.mdays;if(md)for(const k in md)if(METHODS[k])METHODS[k].d=md[k];
   await idb.open();
+  if(location.hash.startsWith('#sync=')){const ok=importCode(location.hash.slice(1));try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(ok)setTimeout(()=>toast('Dispositivo collegato: sincronizzo…',3500),500)}
   render();prnUI();
+  if(syncOn())syncNow(false);
+  checkUpdate(false);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(syncOn()&&Date.now()-SYNC.last>60000){SYNC.last=Date.now();syncNow(false)}if(Date.now()-(SYNC.upd||0)>600000){SYNC.upd=Date.now();checkUpdate(false)}}});
+  window.addEventListener('online',()=>syncNow(false));
+  setInterval(()=>{if(document.visibilityState==='visible'&&syncOn())syncNow(false)},180000);
 })();
 </script>
 </body>
