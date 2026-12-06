@@ -187,8 +187,9 @@ function alTags(a){return (a||[]).map(k=>'<span class="tag">'+esc(AL[k]||k)+'</s
 function itemById(id){return S.items.find(i=>i.id===id)}
 
 /* ===================== etichette ===================== */
-const MODELS={B21:{name:'NIIMBOT B21 / B21 Pro',head:384,rot:0},B1:{name:'NIIMBOT B1',head:384,rot:0},B18:{name:'NIIMBOT B18',head:384,rot:0},D11:{name:'NIIMBOT D11',head:96,rot:90},D110:{name:'NIIMBOT D110',head:96,rot:90}};
-const SIZES={B:[[50,30],[40,30],[50,70],[30,20]],D:[[30,12],[40,12],[25,12]]};
+const MODELS={B21:{name:'NIIMBOT B21 / B21 Pro',head:384,rot:0},B1:{name:'NIIMBOT B1',head:384,rot:0},B18:{name:'NIIMBOT B18',head:384,rot:0},D11:{name:'NIIMBOT D11',head:96,rot:90},D110:{name:'NIIMBOT D110',head:96,rot:90},L8:{name:'HPRT L8 (ESC/POS, Bluetooth)',head:384,rot:0,esc:true}};
+const SIZES={B:[[50,30],[40,30],[50,70],[30,20]],D:[[30,12],[40,12],[25,12]],E:[[44,30],[44,40],[44,60],[44,80],[40,30]]};
+const clsOf=m=>MODELS[m].esc?'E':(MODELS[m].head>100?'B':'D');
 const PX=8; /* 203 dpi ≈ 8 punti per mm */
 function wrap(c,text,maxW){const w=String(text).split(/\s+/);const out=[];let cur='';for(const x of w){const t=cur?cur+' '+x:x;if(c.measureText(t).width<=maxW||!cur)cur=t;else{out.push(cur);cur=x}}if(cur)out.push(cur);return out}
 function drawLabel(cv,d,wmm,hmm){
@@ -325,6 +326,13 @@ NB.connect=async function(){
   const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[NB_SVC,'0000ff00-0000-1000-8000-00805f9b34fb']});
   dev.addEventListener('gattserverdisconnected',()=>{NB.connected=false;prnUI()});
   const srv=await dev.gatt.connect();let ch=null;
+  if(MODELS[S.settings.model].esc){
+    const sv=await srv.getPrimaryService('0000ff00-0000-1000-8000-00805f9b34fb');
+    ch=await sv.getCharacteristic('0000ff02-0000-1000-8000-00805f9b34fb');
+    for(const u of ['0000ff01-0000-1000-8000-00805f9b34fb','0000ff03-0000-1000-8000-00805f9b34fb']){try{const c=await sv.getCharacteristic(u);await c.startNotifications();c.addEventListener('characteristicvaluechanged',e=>{NB.lastEsc=Array.from(new Uint8Array(e.target.value.buffer))})}catch(e){}}
+    NB.dev=dev;NB.ch=ch;NB.connected=true;NB.name=dev.name||'HPRT L8';NB.esc=true;prnUI();return;
+  }
+  NB.esc=false;
   try{ch=await (await srv.getPrimaryService(NB_SVC)).getCharacteristic(NB_CHR)}catch(e){
     try{for(const s of await srv.getPrimaryServices()){for(const c of await s.getCharacteristics()){if(c.properties.notify&&(c.properties.writeWithoutResponse||c.properties.write)){ch=c;break}}if(ch)break}}catch(e2){}}
   if(!ch)throw new Error('Canale di stampa non trovato su questo dispositivo.');
@@ -332,10 +340,33 @@ NB.connect=async function(){
   NB.dev=dev;NB.ch=ch;NB.connected=true;NB.name=dev.name||'NIIMBOT';prnUI();
 };
 NB.disconnect=function(){try{NB.dev&&NB.dev.gatt.disconnect()}catch(e){}NB.connected=false;prnUI()};
-NB.write=async function(u8,ack){const n=Math.max(20,+S.settings.chunk||100);for(let i=0;i<u8.length;i+=n){const part=u8.slice(i,i+n);if(ack&&NB.ch.writeValueWithResponse)await NB.ch.writeValueWithResponse(part);else if(NB.ch.writeValueWithoutResponse)await NB.ch.writeValueWithoutResponse(part);else await NB.ch.writeValue(part)}};
+NB.write=async function(u8,ack){const n=Math.max(20,+S.settings.chunk||100);for(let i=0;i<u8.length;i+=n){const part=u8.slice(i,i+n);if(NB.esc&&i)await sleep(50);if(ack&&NB.ch.writeValueWithResponse)await NB.ch.writeValueWithResponse(part);else if(NB.ch.writeValueWithoutResponse)await NB.ch.writeValueWithoutResponse(part);else await NB.ch.writeValue(part)}};
+NB.printEsc=async function(bmp,copies,onProg){
+  const mw=MODELS[S.settings.model].head,{w,h}=bmp,q=Math.max(1,copies|0),bpr=mw/8,BAND=8;
+  const sh=S.settings.shiftp==null?0:+S.settings.shiftp;
+  const left=Math.max(0,Math.min(mw-w,Math.round(207-w/2)+sh));                /* centra nella testina, con regolazione fine */
+  const rows=bmp.rows.map(r=>{const o=new Uint8Array(bpr);for(let x=0;x<w;x++)if(r[x>>3]&(0x80>>(x&7))){const X=left+x;if(X>=0&&X<mw)o[X>>3]|=0x80>>(X&7)}return o});
+  for(let c=0;c<q;c++){
+    await NB.write(Uint8Array.from([0x1B,0x40]),false);                       /* ESC @ : reset */
+    for(let y0=0;y0<h;y0+=BAND){
+      const n=Math.min(BAND,h-y0),buf=new Uint8Array(8+n*bpr);
+      buf.set([0x1D,0x76,0x30,0x00,bpr&255,bpr>>8,n&255,n>>8],0);          /* GS v 0 : immagine raster */
+      for(let i=0;i<n;i++)buf.set(rows[y0+i],8+i*bpr);
+      await NB.write(buf,false);await sleep(250);
+      onProg&&onProg(Math.round(((c*h+y0+n)/(q*h))*100));
+    }
+    let dots=(c<q-1)?24:Math.round((S.settings.feedp==null?10:+S.settings.feedp)*8);   /* tra una copia e l'altra solo 3 mm; l'avanzamento pieno solo dopo l'ultima */       /* avanza fino al bordo di strappo, stampando righe bianche */
+    let done=0;
+    while(dots>0){const k=Math.min(8,dots),b=new Uint8Array(8+k*bpr);b.set([0x1D,0x76,0x30,0x00,bpr&255,bpr>>8,k&255,k>>8],0);
+      if(c<q-1)for(let r=0;r<k;r++){const gy=done+r;if(gy===11||gy===12){for(let X=left;X<left+w&&X<mw;X++)if(((X>>2)&1)===0)b[8+r*bpr+(X>>3)]|=0x80>>(X&7)}}   /* linea tratteggiata di taglio a metà dello spazio tra le copie */
+      await NB.write(b,false);await sleep(250);dots-=k;done+=k}
+    await sleep(400);
+  }
+};
 NB.req=async function(cmd,data,ms=2500){let w;const p=new Promise(res=>{w={res,exp:cmd===0x01?0x02:cmd===0x03?0x04:cmd===0x13?0x14:cmd===0xA3?0xB3:cmd===0xE3?0xE4:cmd===0xF3?0xF4:cmd+0x10};NB.waiters.push(w);setTimeout(()=>{const k=NB.waiters.indexOf(w);if(k>=0)NB.waiters.splice(k,1);res(null)},ms)});await NB.write(NB.pkt(cmd,data));const r=await p;await sleep(10);return r};
 NB.print=async function(bmp,copies,onProg){
   if(!NB.connected)throw new Error('Stampante non collegata.');
+  if(NB.esc)return NB.printEsc(bmp,copies,onProg);
   const st=S.settings,{w,h,rows}=bmp,q=Math.max(1,copies|0);
   NB.waiters.length=0;
   await NB.req(0x21,[Math.min(5,Math.max(1,+st.density||3))]);   /* densità */
@@ -537,7 +568,7 @@ function ingOptions(){return S.items.filter(inStock).map(i=>'<option value="'+i.
 /* ---- Etichette ---- */
 const L={kind:'auto',itemId:'',op:'',copies:1,custom:{title:'',l1:'',l2:'',allergens:[],gf:false}};
 V.etichette=()=>{
-  const st=S.settings;const cls=MODELS[st.model].head>100?'B':'D';
+  const st=S.settings;const cls=clsOf(st.model);
   const items=S.items.filter(inStock);
   return '<h2>Etichette</h2><div class="grid"><div class="card">'+
   '<div class="row"><div><label>Tipo</label><select id="l_kind" onchange="A.lbl()"><option value="auto">Automatica (ingresso o preparazione)</option><option value="apertura">Apertura confezione</option><option value="libera">Libera</option></select></div>'+
@@ -599,9 +630,10 @@ function traceHtml(q){q=(q||'').trim().toLowerCase();if(q.length<2)return '<smal
 
 /* ---- Impostazioni ---- */
 V.imp=()=>{
-  const s=S.settings;const cls=MODELS[s.model].head>100?'B':'D';
+  const s=S.settings;const cls=clsOf(s.model);
   return '<h2>Impostazioni</h2><div class="grid"><div class="card"><h3 style="margin-top:0">Stampante NIIMBOT</h3><div class="row"><div><label>Modello</label><select id="s_model" onchange="A.model()">'+Object.entries(MODELS).map(([k,v])=>'<option value="'+k+'"'+(k===s.model?' selected':'')+'>'+v.name+'</option>').join('')+'</select></div><div><label>Formato etichetta (mm)</label><select id="s_size">'+SIZES[cls].map(x=>'<option value="'+x.join('x')+'"'+(x[0]===s.w&&x[1]===s.h?' selected':'')+'>'+x[0]+' × '+x[1]+'</option>').join('')+'</select></div></div>'+
   '<div class="row"><div><label>Intensità (1–5)</label><input id="s_den" type="number" min="1" max="5" value="'+s.density+'"></div><div><label>Rotazione extra</label><select id="s_rot">'+opts([[0,'0°'],[90,'90°'],[180,'180°'],[270,'270°']],s.rotate)+'</select></div><div><label>Pacchetto Bluetooth (byte)</label><select id="s_chunk">'+opts([[20,'20 (più sicuro)'],[100,'100'],[180,'180 (più veloce)']],s.chunk)+'</select></div></div>'+
+  (MODELS[s.model].esc?'<div class="row"><div><label>Avanzamento carta dopo la stampa (mm)</label><input id="s_feed" type="number" min="0" max="60" value="'+(s.feedp==null?10:s.feedp)+'"></div><div><label>Spostamento orizzontale (punti, + = verso destra)</label><input id="s_shift" type="number" min="-40" max="40" value="'+(s.shiftp==null?0:s.shiftp)+'"></div></div>':'')+
   '<label>Dati nel QR</label><select id="s_qrl"><option value="0"'+(+s.qrLevel===0?' selected':'')+'>Completo: tutti i dati (QR più grande)</option><option value="1"'+(+s.qrLevel===1?' selected':'')+'>Medio: dati essenziali e lotti</option><option value="2"'+(+s.qrLevel===2?' selected':'')+'>Piccolo: solo lotto, prodotto e scadenza (QR più piccolo)</option></select>'+
   '<label>Indirizzo della pagina del QR (vuoto = il QR contiene il testo)</label><input id="s_qrb" placeholder="https://tuosito.it/l.html" value="'+esc(s.qrBase||'')+'">'+
   '<label><input type="checkbox" id="s_qr"'+(s.qr!==false?' checked':'')+'> Stampa il QR di tracciabilità sulle etichette</label>'+
@@ -717,8 +749,8 @@ const A={
   async backup(){const st={...S.settings};delete st.ghToken;delete st.aiKey;const o={...S,settings:st,photos:await idb.all()};dl(JSON.stringify(o),'backup_gs_haccp_'+ymd()+'.json','application/json')},
   async restore(f){if(!f)return;try{const o=JSON.parse(await f.text());const ph=o.photos||{};delete o.photos;const keep={ghToken:S.settings.ghToken,ghRepo:S.settings.ghRepo,aiKey:S.settings.aiKey};S={...blank(),...o,settings:{...DEF,...(o.settings||{}),...keep}};for(const k in ph)await idb.put(k,ph[k]);save();toast('Backup ripristinato');render()}catch(e){toast('File non valido')}},
   /* impostazioni */
-  model(){const m=val('s_model');S.settings.model=m;const cls=MODELS[m].head>100?'B':'D';S.settings.w=SIZES[cls][0][0];S.settings.h=SIZES[cls][0][1];save();render()},
-  saveSet(){const s=S.settings;s.model=val('s_model');const [w,h]=val('s_size').split('x').map(Number);s.w=w;s.h=h;s.density=Math.min(5,Math.max(1,parseInt(val('s_den'))||3));s.rotate=+val('s_rot');s.chunk=+val('s_chunk');s.dimSwap=$('#s_swap').checked;s.qr=$('#s_qr').checked;s.qrBase=val('s_qrb').trim();s.qrLevel=+val('s_qrl');s.brand=val('s_brand');s.aiKey=val('s_aik');if($('#s_ghr')){s.ghRepo=val('s_ghr');s.ghToken=val('s_ght')}
+  model(){const m=val('s_model');S.settings.model=m;const cls=clsOf(m);S.settings.w=SIZES[cls][0][0];S.settings.h=SIZES[cls][0][1];save();render()},
+  saveSet(){const s=S.settings;s.model=val('s_model');const [w,h]=val('s_size').split('x').map(Number);s.w=w;s.h=h;s.density=Math.min(5,Math.max(1,parseInt(val('s_den'))||3));s.rotate=+val('s_rot');s.chunk=+val('s_chunk');if($('#s_feed'))s.feedp=Math.min(60,Math.max(0,parseFloat(val('s_feed'))||0));if($('#s_shift'))s.shiftp=Math.min(40,Math.max(-40,parseInt(val('s_shift'))||0));s.dimSwap=$('#s_swap').checked;s.qr=$('#s_qr').checked;s.qrBase=val('s_qrb').trim();s.qrLevel=+val('s_qrl');s.brand=val('s_brand');s.aiKey=val('s_aik');if($('#s_ghr')){s.ghRepo=val('s_ghr');s.ghToken=val('s_ght')}
     s.fridgeMax=num(val('s_fr'));s.freezerMax=num(val('s_fz'));s.blastEnd=num(val('s_be'));s.blastMin=num(val('s_bm'));s.openDays=parseInt(val('s_od'))||3;s.blastFridgeDays=parseInt(val('s_bfd'))||5;s.blastFreezerDays=parseInt(val('s_bzd'))||90;s.thawDays=Math.max(0,parseInt(val('s_td')));if(isNaN(s.thawDays))s.thawDays=2;s.thawQuickDays=Math.max(0,parseInt(val('s_tq'))||0);s.mdays={};for(const k in METHODS)s.mdays[k]=parseInt(val('s_m_'+k))||METHODS[k].d;s.operators=val('s_ops').split('\n').map(x=>x.trim()).filter(Boolean);if(!s.operators.length)s.operators=['Operatore'];if(!s.operators.includes(s.operator))s.operator=s.operators[0];s.units=val('s_un').split('\n').map(x=>x.trim()).filter(Boolean);if(!s.units.length)s.units=DEF.units;save();toast('Impostazioni salvate');render()}
 };
 /* ---- scansione: foto → testo (OCR sul dispositivo) o IA Claude (facoltativa) → campi ---- */
@@ -819,7 +851,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-06.9';
+const APP_VER='2026-12-06.21';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
@@ -943,7 +975,7 @@ function parseCSV(t){const rows=[];let r=[],c='',q=false;t=t.replace(/^\uFEFF/,'
   if(location.hash.startsWith('#sync=')){const ok=importCode(location.hash.slice(1));try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(ok)setTimeout(()=>toast('Dispositivo collegato: sincronizzo…',3500),500)}
   render();prnUI();
   if(syncOn())syncNow(false);
-  checkUpdate(false);try{document.getElementById("verl").textContent="v"+APP_VER.slice(-1)}catch(e){}
+  checkUpdate(false);try{document.getElementById("verl").textContent="v"+APP_VER.split(".").pop()}catch(e){}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(syncOn()&&Date.now()-SYNC.last>60000){SYNC.last=Date.now();syncNow(false)}if(Date.now()-(SYNC.upd||0)>600000){SYNC.upd=Date.now();checkUpdate(false)}}});
   window.addEventListener('online',()=>syncNow(false));
   setInterval(()=>{if(document.visibilityState==='visible'&&syncOn())syncNow(false)},180000);
