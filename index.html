@@ -77,7 +77,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .tr{margin:2px 0;padding-left:var(--s4);border-left:1px solid var(--line)}
 
 /* adattamento automatico a qualsiasi schermo */
-html,body{max-width:100%;overflow-x:hidden}
+html,body{max-width:100%}body{overflow-x:clip}
+header.top{padding-top:env(safe-area-inset-top)}
 *{min-width:0}nav button{flex:none}
 img,canvas,video,svg{max-width:100%;height:auto}
 .grid>*{min-width:0}
@@ -809,7 +810,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-06.3';
+const APP_VER='2026-12-06.4';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
