@@ -26,7 +26,7 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spac
 h2{font-size:23px;color:var(--gold2);margin-bottom:var(--s3)}
 h3{font-size:17px;color:var(--gold);margin:var(--s4) 0 var(--s2)}
 small,.mut{color:var(--mut)}
-header.top{position:sticky;top:0;z-index:5;background:#0b0b0a;border-bottom:1px solid var(--line);-webkit-transform:translateZ(0)}
+header.top{position:sticky;top:0;z-index:5;background:#0b0b0a;border-bottom:1px solid var(--line);}
 .brandrow{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4)}
 .opx{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}.opx select{width:auto;padding:5px 8px;font-size:13px}
 .mono{width:34px;height:34px;border:1px solid var(--gold);display:grid;place-items:center;font-family:Georgia,serif;color:var(--gold);letter-spacing:.06em}
@@ -79,6 +79,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 /* adattamento automatico a qualsiasi schermo */
 html,body{max-width:100%}body{overflow-x:clip}
 header.top{padding-top:env(safe-area-inset-top)}
+html{-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
 body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#0b0b0a;z-index:30;pointer-events:none}
 *{min-width:0}nav button{flex:none}
 img,canvas,video,svg{max-width:100%;height:auto}
@@ -108,7 +109,7 @@ img,canvas,video,svg{max-width:100%;height:auto}
 <header class="top">
   <div class="brandrow">
     <div class="mono">GS</div>
-    <div><b>GIUSEPPE SAVOCA</b><small>Private Luxury Chef · HACCP</small></div>
+    <div><b>GIUSEPPE SAVOCA</b><small>Private Luxury Chef · HACCP · <span id="verl"></span></small></div>
     <div class="opx"><span>Operatore</span><select id="opsel" onchange="A.setOp(this.value)"></select></div>
     <div class="prn"><span class="dot" id="pdot"></span><span id="pname">Stampante non collegata</span><span id="sbadge" style="margin-left:13px"></span></div>
   </div>
@@ -811,7 +812,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-06.5';
+const APP_VER='2026-12-06.6';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
@@ -935,7 +936,7 @@ function parseCSV(t){const rows=[];let r=[],c='',q=false;t=t.replace(/^\uFEFF/,'
   if(location.hash.startsWith('#sync=')){const ok=importCode(location.hash.slice(1));try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(ok)setTimeout(()=>toast('Dispositivo collegato: sincronizzo…',3500),500)}
   render();prnUI();
   if(syncOn())syncNow(false);
-  checkUpdate(false);
+  checkUpdate(false);try{document.getElementById("verl").textContent="v"+APP_VER.slice(-1)}catch(e){}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(syncOn()&&Date.now()-SYNC.last>60000){SYNC.last=Date.now();syncNow(false)}if(Date.now()-(SYNC.upd||0)>600000){SYNC.upd=Date.now();checkUpdate(false)}}});
   window.addEventListener('online',()=>syncNow(false));
   setInterval(()=>{if(document.visibilityState==='visible'&&syncOn())syncNow(false)},180000);
