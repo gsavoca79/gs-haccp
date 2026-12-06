@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b0a">
 
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>GS HACCP · Giuseppe Savoca Private Luxury Chef</title>
 <style>
 :root{
@@ -77,7 +77,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .tr{margin:2px 0;padding-left:var(--s4);border-left:1px solid var(--line)}
 
 /* adattamento automatico a qualsiasi schermo */
-html,body{max-width:100%}body{overflow-x:clip}
+html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y;-webkit-text-size-adjust:100%}body{overflow-x:clip}
+nav,.tw,#view>div:has(>table),table,pre{touch-action:pan-x pan-y;overscroll-behavior-x:contain}
 header.top{padding-top:calc(env(safe-area-inset-top) + 20px)}
 html{-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
 body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#0b0b0a;z-index:30;pointer-events:none}
@@ -104,6 +105,15 @@ img,canvas,video,svg{max-width:100%;height:auto}
   .bar>.b,.bar>button,.bar>a{flex:1 1 auto}
   dialog{width:calc(100vw - 24px);max-width:none}
   table{display:block;overflow-x:auto}
+}
+
+/* guscio da app: la pagina non si muove, scorre solo il contenuto */
+@media(max-width:820px){
+  html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+  body{display:flex;flex-direction:column}
+  header.top{position:relative;flex:none;width:100%}
+  main#view{flex:1 1 auto;min-height:0;width:100%;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:calc(env(safe-area-inset-bottom) + 34px)}
+  .brandrow,nav{max-width:100%}
 }
 @media print{
   body{background:#fff;color:#000}header.top,#toast,.noprint,.bar{display:none!important}
@@ -495,7 +505,7 @@ let view='oggi';
 const TABS=[['oggi','Oggi'],['ricevimento','Ricevimento'],['magazzino','Magazzino'],['prep','Preparazioni'],['etichette','Etichette'],['temp','Temperature'],['doc','Documenti'],['forn','Fornitori'],['registro','Registro'],['imp','Impostazioni']];
 function nav(){$('#nav').innerHTML=TABS.map(t=>'<button class="'+(t[0]===view?'on':'')+'" onclick="A.go(\''+t[0]+'\')">'+t[1]+'</button>').join('')}
 function opUI(){const e=$('#opsel');if(!e)return;const ops=S.settings.operators&&S.settings.operators.length?S.settings.operators:['Operatore'];e.innerHTML=opts(ops,OPN())}
-function render(){nav();opUI();const v=$('#view');v.innerHTML=(V[view]||V.oggi)();(AFTER[view]||(()=>{}))();hydrate();window.scrollTo(0,0)}
+function render(){nav();opUI();const v=$('#view');v.innerHTML=(V[view]||V.oggi)();(AFTER[view]||(()=>{}))();hydrate();window.scrollTo(0,0);v.scrollTop=0}
 const V={},AFTER={};
 function allergenChips(prefix,sel=[]){return '<div class="chips">'+ALLERGENI.map(a=>'<label><input type="checkbox" class="'+prefix+'" value="'+a[0]+'"'+(sel.includes(a[0])?' checked':'')+'><span>'+a[1]+'</span></label>').join('')+'</div>'}
 function checked(cls){return [...document.querySelectorAll('.'+cls+':checked')].map(e=>e.value)}
@@ -851,7 +861,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-06.21';
+const APP_VER='2026-12-06.23';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
