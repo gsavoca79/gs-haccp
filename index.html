@@ -92,7 +92,14 @@ img,canvas,video,svg{max-width:100%;height:auto}
   .brandrow{padding:var(--s2) var(--s3)}
   .brandrow b{letter-spacing:.12em}.brandrow small{letter-spacing:.1em}
   .opx{margin-left:auto}.opx span{display:none}
-  .prn{margin-left:0;flex:1 1 100%;font-size:11px;gap:6px}
+  .brandrow{gap:var(--s2) var(--s3)}
+  .mono{width:30px;height:30px;font-size:13px}
+  .brandrow>div:nth-child(2){flex:1 1 calc(100% - 50px)}
+  .brandrow small{font-size:9px}
+  .prn{order:3;margin-left:0;flex:1 1 0;font-size:11px;gap:6px}
+  .opx{order:4;flex:none}.opx select{max-width:150px;padding:4px 6px;font-size:12px}
+  header.top{padding-top:calc(env(safe-area-inset-top) + 14px)}
+  nav button{padding:9px var(--s3);font-size:12px}
   #sbadge{margin-left:auto!important}
   .bar>.b,.bar>button,.bar>a{flex:1 1 auto}
   dialog{width:calc(100vw - 24px);max-width:none}
@@ -812,7 +819,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-06.7';
+const APP_VER='2026-12-06.8';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
