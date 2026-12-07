@@ -894,6 +894,7 @@ function demoClear(){
   S.settings.demoClr=Date.now();
   try{const D2=JSON.parse(localStorage.getItem('gs_suite_v1')||'null');if(D2){const n=Date.now();D2.del=D2.del||{};
     for(const [c,kf] of [['list',x=>String(x.name||'').trim().toLowerCase()],['dishes',x=>x.id],['menus',x=>x.id],['quotes',x=>x.id],['invoices',x=>x.id]])D2[c]=(D2[c]||[]).filter(x=>{if(x.demo){D2.del[c+':'+kf(x)]=n;return false}return true});
+    if(D2.st&&D2.st.demoFisc){for(const q of ['addr','piva','cf','iban','regime'])D2.st[q]='';D2.st.demoFisc=0;D2.stu=n}
     localStorage.setItem('gs_suite_v1',JSON.stringify(D2))}}catch(e){}
   save();toast('Dati di prova eliminati');render()}
 V.demo=()=>{const c=demoCount(),on=c.ing+c.prep>0;return '<h2>Dati di prova</h2><div class="card"><p>Carica dati fittizi per provare tutta l\'app: fornitori, lotti con prezzi, 10 preparazioni con ricetta ed etichette, temperature, documenti, e nella suite 10 piatti con food cost, 4 menu, 10 preventivi e 3 fatture o ricevute.</p>'+
@@ -1249,7 +1250,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-07.56';
+const APP_VER='2026-12-07.57';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
