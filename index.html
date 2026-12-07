@@ -140,7 +140,7 @@ header.top .opx select option{color:#111}
 nav button{color:rgba(255,255,255,.82);font-size:14px;letter-spacing:.01em}
 nav button.on{color:#fff;border-bottom:3px solid #fff}
 .dot{width:11px;height:11px;background:#e0b3ad}.dot.on{background:#8df0b8}
-#back{display:none;background:none;border:0;color:#fff;font-size:38px;line-height:1;padding:0 10px 6px 0;cursor:pointer}
+#back{display:none;background:none;border:0;color:#fff;font-size:38px;line-height:1;padding:0 18px 6px 0;min-width:52px;min-height:48px;cursor:pointer}
 .mt{display:none;letter-spacing:0!important;font-size:19px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card,.kpi{border-radius:16px;box-shadow:var(--shadow)}
 .card.gold{border-color:var(--btn)}
@@ -677,7 +677,7 @@ function gfilter(){
   if(view==='etichette'){const s=$('#l_it');if(s){const cur=s.value;[...s.options].forEach(o=>{if(!o.value)return;const hit=!q||o.textContent.toLowerCase().includes(q)||o.value===cur;o.hidden=!hit;o.disabled=!hit})}}
   const n=$('#gnone');if(n){const any=its.some(e=>e.style.display!=='none')||view==='etichette'||!its.length;n.style.display=(q&&!any)?'block':'none'}
 }
-function render(){nav();opUI();const v=$('#view');v.innerHTML=searchBar()+(V[view]||V.oggi)();(AFTER[view]||(()=>{}))();hydrate();gfilter();window.scrollTo(0,0);v.scrollTop=0}
+function render(){nav();opUI();const v=$('#view');v.innerHTML=searchBar()+(MAINV.includes(view)?'':'<button class="b g noprint backin" onclick="A.back()" style="margin:0 0 12px">‹ Indietro</button>')+(V[view]||V.oggi)();(AFTER[view]||(()=>{}))();hydrate();gfilter();window.scrollTo(0,0);v.scrollTop=0}
 const V={},AFTER={};
 function allergenChips(prefix,sel=[]){return '<div class="chips">'+ALLERGENI.map(a=>'<label><input type="checkbox" class="'+prefix+'" value="'+a[0]+'"'+(sel.includes(a[0])?' checked':'')+'><span>'+a[1]+'</span></label>').join('')+'</div>'}
 function checked(cls){return [...document.querySelectorAll('.'+cls+':checked')].map(e=>e.value)}
@@ -1204,7 +1204,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-07.50';
+const APP_VER='2026-12-07.51';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
@@ -1348,6 +1348,9 @@ function welcome(force){
   window.addEventListener('online',()=>syncNow(false));
   setInterval(()=>{if(document.visibilityState==='visible'&&syncOn())syncNow(false)},180000);
 })();
+
+/* gesto: scorri dal bordo sinistro per tornare indietro */
+(function(){let x0=null,y0=0;document.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX<28?t.clientX:null;y0=t.clientY},{passive:true});document.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0];if(t.clientX-x0>70&&Math.abs(t.clientY-y0)<60&&!MAINV.includes(view)&&!document.querySelector('#dlg[open]'))A.back();x0=null},{passive:true})})();
 </script>
 </body>
 </html>
