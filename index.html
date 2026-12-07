@@ -649,8 +649,8 @@ function parseScan(text,suppliers){
 let view='oggi';
 const TABS=[['oggi','Tracciabilità'],['ricevimento','Ricevi merce'],['magazzino','Magazzino'],['prep','Preparazioni'],['etichette','Etichette'],['temp','Temperature'],['doc','Documenti'],['forn','Fornitori'],['registro','Registro'],['gestione','Gestione']];
 const MAINV=['oggi','temp','registro','gestione'];
-let HIST=[];const PARENT={ricevimento:'oggi',magazzino:'oggi',prep:'oggi',etichette:'oggi',doc:'oggi',forn:'gestione',imp:'gestione',ops:'gestione',ricetta:'prep',ricette:'gestione'};
-const TITLES={oggi:'Tracciabilità',ricevimento:'Ricevi merce',magazzino:'Magazzino',prep:'Preparazioni',etichette:'Etichette',temp:'Temperature',doc:'Documenti',forn:'Fornitori',registro:'Registro',imp:'Impostazioni',ops:'Operatori',ricetta:'Ricetta',ricette:'Ricette',gestione:'Gestione'};
+let HIST=[];const PARENT={ricevimento:'oggi',magazzino:'oggi',prep:'oggi',etichette:'oggi',doc:'oggi',forn:'gestione',imp:'gestione',ops:'gestione',ricetta:'prep',ricette:'gestione',demo:'gestione'};
+const TITLES={oggi:'Tracciabilità',ricevimento:'Ricevi merce',magazzino:'Magazzino',prep:'Preparazioni',etichette:'Etichette',temp:'Temperature',doc:'Documenti',forn:'Fornitori',registro:'Registro',imp:'Impostazioni',ops:'Operatori',ricetta:'Ricetta',ricette:'Ricette',demo:'Dati di prova',gestione:'Gestione'};
 const SVG=p=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
 const IC={recv:SVG('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v9"/>'),stock:SVG('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),prep:SVG('<path d="M4 11h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 11h20M9 7c0-1.5 1-2 1-3M14 7c0-1.5 1-2 1-3"/>'),label:SVG('<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),doc:SVG('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>'),temp:SVG('<path d="M14 14V5a2 2 0 0 0-4 0v9a4 4 0 1 0 4 0z"/>'),reg:SVG('<path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2M9 12h6M9 16h6"/>'),gest:SVG('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),forn:SVG('<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M17 5a3.5 3.5 0 0 1 0 7M22 20c0-2.5-1.5-4.5-4-5.3"/>'),print:SVG('<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>'),moon:SVG('<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>'),sync:SVG('<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>'),set:SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>')};
 const mrow=(ic,t,sub,go,cls)=>'<button class="mrow '+(cls||'')+'" onclick="'+go+'"><span class="mi">'+IC[ic]+'</span><span class="mt2"><b>'+t+'</b><small>'+sub+'</small></span><span class="chev">›</span></button>';
@@ -665,7 +665,7 @@ function nav(){
 }
 function opUI(){const e=$('#opsel');if(!e)return;const ops=S.settings.operators&&S.settings.operators.length?S.settings.operators:['Operatore'];e.innerHTML=opts(ops,OPN())}
 let SQ={};
-const NOSRCH=['magazzino','ops','ricetta'];
+const NOSRCH=['magazzino','ops','ricetta','demo'];
 function searchBar(){const h=$('#hsrch'),i=$('#gsq');if(!h||!i)return '';const off=NOSRCH.includes(view);h.style.display=off?'none':'';i.placeholder='Cerca in '+(TITLES[view]||'questa sezione')+'…';if(document.activeElement!==i)i.value=SQ[view]||'';return off?'':'<div id="gnone" class="empty" style="display:none;margin-bottom:14px">Nessun risultato</div>'}
 function gfilter(){
   const q=(SQ[view]||'').trim().toLowerCase();const v=$('#view');if(!v||NOSRCH.includes(view))return;
@@ -712,6 +712,7 @@ V.oggi=()=>{
 V.gestione=()=>{
   const dark=document.documentElement.getAttribute('data-theme')==='dark';
   return '<h2>Gestione</h2><div class="menu">'+
+  mrow('doc','Dati di prova','Carica o elimina i dati per provare l\'app',"A.go('demo')")+
   mrow('doc','Ricette da stampare','Ricette con ingredienti e dosi, in A4',"A.go('ricette')")+
   mrow('forn','Food cost','Costo dei piatti e listino prezzi',"location.replace('foodcost.html')")+mrow('forn','Menu','Crea e stampa i menu',"location.replace('menu.html')")+mrow('forn','Preventivi','Preventivi per i clienti',"location.replace('preventivi.html')")+
   mrow('forn','Fornitori','Elenco, contatti e importazione CSV',"A.go('forn')")+
@@ -791,6 +792,83 @@ function recipeData(it){
   if(it.blast)meta.push(['Abbattimento',blastTxt(it.blast)]);
   return {title:it.name,meta:meta.filter(m=>m[1]),ing,proc:it.proc||'',note:it.note||'',all:(it.allergens||[]),gf:it.gf,brand:S.settings.brand||''}
 }
+/* ---- dati di prova (si cancellano con un tasto) ---- */
+const DEMO={
+ sup:[['Macelleria Rossi','Carne','06 1234567'],['Pescheria del Porto','Pesce','06 2345678'],['Ortofrutta Bianchi','Verdura e frutta','333 1112233'],['Caseificio Sabelli','Latticini e uova','06 3456789'],['Molino Antico','Farine e cereali','06 4567890'],['Dispensa Gourmet','Dispensa, olio e vino','06 5678901']],
+ ing:[['Farina 00','kg',1.2,4,['glutine'],'Dispensa',25,120],['Semola rimacinata','kg',1.4,4,['glutine'],'Dispensa',10,150],['Burro','kg',10.5,3,['latte'],'Frigo',5,25],['Latte intero','l',1.6,3,['latte'],'Frigo',10,5],['Panna fresca','l',4.8,3,['latte'],'Frigo',4,6],['Parmigiano Reggiano','kg',24,3,['latte'],'Frigo',3,90],['Mascarpone','kg',8.5,3,['latte'],'Frigo',3,10],['Uova','pz',0.3,3,['uova'],'Frigo',60,18],['Pomodori San Marzano','kg',3.2,2,[],'Frigo',12,6],['Cipolla dorata','kg',1.3,2,[],'Dispensa',8,30],['Carote','kg',1.5,2,[],'Frigo',8,12],['Sedano','kg',2.2,2,['sedano'],'Frigo',3,8],['Limoni','kg',2.4,2,[],'Frigo',4,14],['Basilico','kg',16,2,[],'Frigo',0.5,3],['Filetto di manzo','kg',38,0,[],'Frigo',4,4],['Petto di pollo','kg',9.5,0,[],'Frigo',6,3],['Guanciale','kg',16,0,[],'Frigo',2,45],['Branzino','kg',22,1,['pesce'],'Frigo',5,2],['Gamberi rossi','kg',48,1,['crostacei'],'Freezer',2,60],['Riso Carnaroli','kg',3.8,5,[],'Dispensa',10,300],['Olio extravergine','l',9.5,5,[],'Dispensa',8,240],['Zucchero','kg',1.1,5,[],'Dispensa',5,400],['Cioccolato fondente 70%','kg',14,5,['soia'],'Dispensa',3,200],['Savoiardi','kg',9,5,['glutine','uova'],'Dispensa',2,90],['Caffè espresso','kg',18,5,[],'Dispensa',2,150],['Vino bianco','l',6,5,['solfiti'],'Dispensa',6,500],['Zafferano','g',9,5,[],'Dispensa',10,365]],
+ prep:[
+  ["Pasta fresca all'uovo",'frigo',[['Farina 00',0.4],['Uova',4]],0.6,'kg',2,'Impastare farina e uova, far riposare 30 minuti, tirare la sfoglia e tagliare.'],
+  ['Sugo di pomodoro','frigo',[['Pomodori San Marzano',2],['Cipolla dorata',0.2],['Olio extravergine',0.1],['Basilico',0.02]],1.5,'l',5,'Soffriggere la cipolla, aggiungere i pomodori, cuocere 40 minuti e profumare con il basilico.',1],
+  ['Fondo bruno','frigo',[['Carote',0.3],['Sedano',0.2],['Cipolla dorata',0.3],['Vino bianco',0.2]],1.5,'l',5,"Rosolare le verdure, sfumare con il vino, coprire d'acqua e ridurre per 6 ore. Filtrare.",1],
+  ['Besciamella','frigo',[['Burro',0.1],['Farina 00',0.1],['Latte intero',1]],1,'l',3,'Sciogliere il burro, tostare la farina, aggiungere il latte caldo e cuocere 10 minuti.'],
+  ['Crema pasticcera','frigo',[['Latte intero',0.5],['Uova',4],['Zucchero',0.12]],0.6,'kg',3,'Scaldare il latte, unire i tuorli montati con lo zucchero e cuocere fino a 82 °C.'],
+  ['Tiramisù','frigo',[['Mascarpone',0.5],['Uova',4],['Savoiardi',0.25],['Caffè espresso',0.1],['Zucchero',0.1]],1,'kg',2,'Montare tuorli e zucchero con il mascarpone, bagnare i savoiardi nel caffè e stratificare.'],
+  ['Base risotto allo zafferano','frigo',[['Riso Carnaroli',0.32],['Burro',0.05],['Parmigiano Reggiano',0.06],['Zafferano',0.5],['Vino bianco',0.1]],1,'kg',2,'Tostare il riso, sfumare, cuocere a brodo per 12 minuti e mantecare.'],
+  ['Carbonara base','frigo',[['Guanciale',0.15],['Uova',4],['Parmigiano Reggiano',0.08]],0.4,'kg',2,'Rendere il guanciale croccante, preparare la crema di uova e formaggio.'],
+  ['Branzino al forno con limone','frigo',[['Branzino',1.2],['Limoni',0.2],['Olio extravergine',0.05]],1.1,'kg',2,'Pulire il branzino, condire con olio e limone e cuocere a 180 °C per 20 minuti.'],
+  ['Ganache al cioccolato','frigo',[['Cioccolato fondente 70%',0.3],['Panna fresca',0.3],['Burro',0.03]],0.6,'kg',5,'Scaldare la panna, versarla sul cioccolato tritato, emulsionare con il burro.']],
+ dishes:[
+  ['Pasta fresca al pomodoro','Primo',4,14,[['Farina 00',400,'g'],['Uova',4,'pz'],['Pomodori San Marzano',600,'g'],['Olio extravergine',40,'ml'],['Basilico',12,'g'],['Sale marino',8,'g']],['glutine','uova'],'Pasta fresca tirata a mano, sugo di San Marzano.'],
+  ['Risotto allo zafferano','Primo',4,18,[['Riso Carnaroli',320,'g'],['Burro',50,'g'],['Parmigiano Reggiano',60,'g'],['Zafferano',0.5,'g'],['Vino bianco',100,'ml'],['Cipolla dorata',40,'g']],['latte','solfiti'],'Mantecare fuori dal fuoco con burro freddo.'],
+  ['Spaghetti alla carbonara','Primo',4,16,[['Semola rimacinata',360,'g'],['Guanciale',150,'g'],['Uova',4,'pz'],['Pecorino romano',80,'g'],['Pepe nero',2,'g']],['glutine','uova','latte'],'Crema di uova e pecorino, guanciale croccante.'],
+  ['Filetto di manzo alla riduzione','Secondo',2,38,[['Filetto di manzo',400,'g'],['Burro',30,'g'],['Vino bianco',100,'ml'],['Sale marino',4,'g']],['latte','solfiti'],'Cottura al sangue, riduzione al vino.'],
+  ['Branzino al forno con limone','Secondo',2,28,[['Branzino',1200,'g',70],['Limoni',100,'g'],['Olio extravergine',30,'ml']],['pesce'],'Resa 70% dopo la pulizia.'],
+  ['Petto di pollo ripieno','Secondo',4,20,[['Petto di pollo',800,'g'],['Parmigiano Reggiano',60,'g'],['Pangrattato',80,'g'],['Burro',40,'g']],['glutine','latte'],'Ripieno di parmigiano, impanatura leggera.'],
+  ['Gamberi rossi con limone','Antipasto',2,26,[['Gamberi rossi',300,'g',60],['Limoni',60,'g'],['Olio extravergine',20,'ml'],['Sale marino',3,'g']],['crostacei'],'Crudo, serviti freddi.'],
+  ['Tiramisù','Dolce',8,9,[['Mascarpone',500,'g'],['Uova',4,'pz'],['Savoiardi',250,'g'],['Caffè espresso',100,'g'],['Zucchero',100,'g']],['latte','uova','glutine'],'Riposo di 6 ore in frigo.'],
+  ['Ganache al cioccolato','Dolce',6,10,[['Cioccolato fondente 70%',300,'g'],['Panna fresca',300,'ml'],['Burro',30,'g']],['latte','soia'],'Servita tiepida con scaglie di sale.'],
+  ['Insalata di carote e sedano','Contorno',4,7,[['Carote',300,'g',85],['Sedano',150,'g',85],['Limoni',40,'g'],['Olio extravergine',30,'ml'],['Aceto balsamico',10,'ml']],['sedano'],'Tagliata sottile, condita al momento.']],
+ list:[['Sale marino','kg',0.9],['Pepe nero','kg',28],['Pecorino romano','kg',18],['Pangrattato','kg',2.5],['Aceto balsamico','l',12],['Tartufo nero','kg',850]],
+ menus:[
+  ['Degustazione Autunno','Degustazione',120,['Antipasto|Gamberi rossi con limone','Primo|Risotto allo zafferano','Primo|Pasta fresca al pomodoro','Secondo|Filetto di manzo alla riduzione','Contorno|Insalata di carote e sedano','Dolce|Tiramisù']],
+  ['Cena di mare','Cena',95,['Antipasto|Gamberi rossi con limone','Primo|Risotto allo zafferano','Secondo|Branzino al forno con limone','Dolce|Ganache al cioccolato']],
+  ['Pranzo italiano','Pranzo',55,['Primo|Spaghetti alla carbonara','Secondo|Petto di pollo ripieno','Contorno|Insalata di carote e sedano','Dolce|Tiramisù']],
+  ['Menu vegetariano','Cena',70,['Primo|Pasta fresca al pomodoro','Primo|Risotto allo zafferano','Contorno|Insalata di carote e sedano','Dolce|Ganache al cioccolato']]],
+ quotes:[
+  ['Famiglia Rossi',8,0,'Roma',20,'Inviato'],['Dott. Bianchi',6,1,'Guidonia',10,'Accettato'],['Studio Legale Verdi',20,2,'Roma EUR',35,'Bozza'],['Compleanno Giulia',12,2,'Tivoli',25,'Accettato'],['Cena aziendale ACME',30,0,'Roma Prati',45,'Inviato'],['Matrimonio Neri',40,0,'Villa sui Colli',60,'Accettato'],['Anniversario Conti',4,1,'Roma Parioli',15,'Rifiutato'],['Pranzo domenicale Esposito',10,2,'Monterotondo',30,'Bozza'],['Villa Sereni',16,3,'Frascati',50,'Inviato'],['Cooking class Ferri',8,3,'Guidonia',12,'Accettato']]
+};
+function demoCount(){return {ing:S.items.filter(i=>i.demo&&i.type==='ing').length,prep:S.items.filter(i=>i.demo&&i.type==='prep').length,temp:S.temps.filter(i=>i.demo).length,doc:S.docs.filter(i=>i.demo).length}}
+function demoLoad(){
+  if(S.items.some(i=>i.demo))return toast('I dati di prova sono già caricati');
+  const T=Date.now(),d0=ymd(),mk=o=>Object.assign({demo:1,demoT:T,op:'Dati di prova'},o),tm=(dd,hh)=>addDays(d0,-dd)+'T'+z2(hh)+':'+z2((dd*7+hh)%60);
+  DEMO.sup.forEach(s=>{if(!S.suppliers.some(x=>x.name===s[0]))S.suppliers.push(mk({name:s[0],cat:s[1],contact:s[2],notes:''}))});
+  const lot={};
+  DEMO.ing.forEach((g,i)=>{const id='DEMO-IN-'+z2(i+1);lot[g[0]]=id;S.items.push(mk({id,type:'ing',name:g[0],supplier:DEMO.sup[g[3]][0],supLot:'L'+(240100+i*7),expiry:addDays(d0,g[7]),qty:g[6],qtyLeft:g[6],unit:g[1],temp:g[5]==='Frigo'?3:(g[5]==='Freezer'?-19:null),status:'ok',allergens:g[4],gf:!g[4].includes('glutine'),loc:g[5],doc:'DDT '+(100+i),photo:null,received:tm(i%6,7+i%3),note:'',price:g[2]}))});
+  S.items.push(mk({id:'DEMO-IN-99',type:'ing',name:'Gamberi rossi',supplier:DEMO.sup[1][0],supLot:'L999',expiry:addDays(d0,3),qty:2,qtyLeft:0,unit:'kg',temp:9,status:'respinto',allergens:['crostacei'],gf:true,loc:'Frigo',doc:'DDT 199',photo:null,received:tm(1,8),note:'Temperatura alla consegna sopra soglia',price:48}));
+  DEMO.prep.forEach((r,i)=>{const used=[],all=new Set();
+    for(const [n,q] of r[2]){const it=S.items.find(x=>x.id===lot[n]);if(!it)continue;it.qtyLeft=Math.max(0,+(it.qtyLeft-q).toFixed(3));(it.allergens||[]).forEach(a=>all.add(a));used.push({lotId:it.id,name:n,qty:q,unit:it.unit});S.log.push(mk({t:tm(i%4,9),type:'scarico',itemId:it.id,name:n,qty:q,unit:it.unit,note:'per '+r[0]}))}
+    const made=tm(i%4,10),p=mk({id:'DEMO-PR-'+z2(i+1),type:'prep',name:r[0],method:r[1],made,expiry:addDays(d0,r[5]-(i%4)),qty:r[3],qtyLeft:r[3],unit:r[4],ingredients:used,allergens:[...all],gf:!all.has('glutine'),loc:'Frigo',note:'',proc:r[6]});
+    if(r[7]){p.blast={op:'Dati di prova',t:made,tc0:82,tc1:3,min:75,dest:'frigo',flag:false};S.temps.push(mk({t:made,kind:'abb',unit:'Abbattitore · '+r[0],text:blastTxt(p.blast),value:3,flag:false}))}
+    S.items.push(p);S.log.push(mk({t:tm(i%4,11),type:'stampa',itemId:p.id,name:r[0],qty:0,unit:'',note:(2+i%3)+' etichetta/e'}))});
+  for(let dd=0;dd<7;dd++){const f=dd===3?5.4:2+((dd*3)%3)+0.5,z=dd===5?-15.5:-19-(dd%3);
+    S.temps.push(mk({t:tm(dd,8),kind:'t',unit:'Frigo 1',value:f,flag:f>S.settings.fridgeMax,note:dd===3?'Porta rimasta aperta: ripristinato e controllato':''}));
+    S.temps.push(mk({t:tm(dd,17),kind:'t',unit:'Freezer 1',value:z,flag:z>S.settings.freezerMax,note:dd===5?'Sbrinamento in corso: verificato dopo 1 ora':''}))}
+  [['DDT','1201',0,'Molino Antico',184.5],['Fattura','FT-2026/045',1,'Pescheria del Porto',312],['DDT','1202',2,'Ortofrutta Bianchi',96.8],['Fattura','FT-2026/051',3,'Macelleria Rossi',428.4],['DDT','1203',5,'Caseificio Sabelli',141.2]].forEach(d=>S.docs.push(mk({type:d[0],number:d[1],date:addDays(d0,-d[2]),supplier:d[3],amount:d[4],photo:null})));
+  S.items.sort((a,b)=>String(b.received||b.made||'').localeCompare(String(a.received||a.made||'')));
+  S.temps.sort((a,b)=>String(b.t).localeCompare(String(a.t)));S.log.sort((a,b)=>String(b.t).localeCompare(String(a.t)));S.docs.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  /* suite */
+  let D2={};try{D2=JSON.parse(localStorage.getItem('gs_suite_v1')||'{}')||{}}catch(e){}
+  for(const k of ['list','dishes','menus','quotes'])D2[k]=D2[k]||[];D2.st=D2.st||{};D2.del=D2.del||{};
+  const sm=o=>Object.assign({demo:1,demoT:T,u:T},o);
+  DEMO.list.forEach(l=>D2.list.push(sm({name:l[0],unit:l[1],price:l[2],lock:false})));
+  const dishId={};
+  DEMO.dishes.forEach((d,i)=>{const id='demo_d'+(i+1);dishId[d[0]]=id;D2.dishes.push(sm({id,name:d[0],cat:d[1],portions:d[2],sell:d[3],lines:d[4].map(l=>({n:l[0],q:l[1],u:l[2],y:l[3]||100})),all:d[5],note:d[6]}))});
+  DEMO.menus.forEach((m,i)=>D2.menus.push(sm({id:'demo_m'+(i+1),name:m[0],kind:m[1],sell:m[2],intro:'',showPrice:true,courses:m[3].map(c=>{const [lb,dn]=c.split('|');return{label:lb,dish:dishId[dn]||'',text:''}})})));
+  DEMO.quotes.forEach((q,i)=>D2.quotes.push(sm({id:'demo_q'+(i+1),num:'PROVA-'+z2(i+1),client:q[0],contact:'333 000 00'+z2(i+10),date:addDays(d0,7+i*5),place:q[3],guests:q[1],menu:'demo_m'+(q[2]+1),ppOver:'',staffN:q[1]>15?3:q[1]>8?2:1,staffH:q[1]>15?9:7,hourly:25,km:q[4]*2,kmRate:0.5,extras:i%2?[{d:'Noleggio attrezzature',a:60+i*10}]:[],margin:35,vat:10,status:q[5],notes:i%3===0?'Allergie da confermare.':''})));
+  try{localStorage.setItem('gs_suite_v1',JSON.stringify(D2))}catch(e){}
+  save();toast('Dati di prova caricati');render()}
+function demoClear(){
+  if(!confirm('Eliminare tutti i dati di prova? I tuoi dati veri non vengono toccati.'))return;
+  const keep=x=>!x.demo;
+  S.items=S.items.filter(keep);S.temps=S.temps.filter(keep);S.docs=S.docs.filter(keep);S.log=S.log.filter(keep);S.suppliers=S.suppliers.filter(keep);
+  S.settings.demoClr=Date.now();
+  try{const D2=JSON.parse(localStorage.getItem('gs_suite_v1')||'null');if(D2){const n=Date.now();D2.del=D2.del||{};
+    for(const [c,kf] of [['list',x=>String(x.name||'').trim().toLowerCase()],['dishes',x=>x.id],['menus',x=>x.id],['quotes',x=>x.id]])D2[c]=(D2[c]||[]).filter(x=>{if(x.demo){D2.del[c+':'+kf(x)]=n;return false}return true});
+    localStorage.setItem('gs_suite_v1',JSON.stringify(D2))}}catch(e){}
+  save();toast('Dati di prova eliminati');render()}
+V.demo=()=>{const c=demoCount(),on=c.ing+c.prep>0;return '<h2>Dati di prova</h2><div class="card"><p>Carica dati fittizi per provare tutta l\'app: fornitori, lotti con prezzi, 10 preparazioni con ricetta ed etichette, temperature, documenti, e nella suite 10 piatti con food cost, 4 menu e 10 preventivi.</p>'+
+ (on?'<div class="note">Caricati: '+c.ing+' lotti, '+c.prep+' preparazioni, '+c.temp+' temperature, '+c.doc+' documenti.</div>':'<div class="note">Nessun dato di prova presente.</div>')+
+ '<div class="bar"><button class="b" onclick="demoLoad()">Carica dati di prova</button><button class="b r" onclick="demoClear()">Elimina dati di prova</button></div></div>'};
 V.ricette=()=>{
   const seen=new Set(),rows=[];for(const i of S.items.filter(i=>i.type==='prep')){const k=(i.name||'').toLowerCase();if(seen.has(k))continue;seen.add(k);rows.push(i)}
   rows.sort((a,b)=>a.name.localeCompare(b.name,'it'));
@@ -1126,7 +1204,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-07.48';
+const APP_VER='2026-12-07.49';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
@@ -1135,7 +1213,7 @@ function hsh(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i
 /* segna con l'ora ogni lotto modificato: serve a decidere quale versione vince quando due dispositivi cambiano lo stesso lotto */
 function stamp(){const n=Date.now();for(const it of S.items){const {u,...r}=it;const h=hsh(JSON.stringify(r));if(HM[it.id]===undefined){HM[it.id]=h;if(!it.u)it.u=n}else if(HM[it.id]!==h){HM[it.id]=h;it.u=n}}try{localStorage.setItem(HKEY,JSON.stringify(HM))}catch(e){}}
 function stable(o){if(Array.isArray(o))return '['+o.map(stable).join(',')+']';if(o&&typeof o==='object')return '{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}';return JSON.stringify(o===undefined?null:o)}
-const pickD=()=>({items:S.items,temps:S.temps,docs:S.docs,log:S.log,suppliers:S.suppliers,mins:S.mins,counters:S.counters});
+const pickD=()=>({items:S.items,temps:S.temps,docs:S.docs,log:S.log,suppliers:S.suppliers,mins:S.mins,counters:S.counters,demoClr:(S.settings.demoClr||0)});
 function mergeData(L,R){
   R=R||{};
   const desc=(ka,kb,ida,idb)=>ka!==kb?(ka<kb?1:-1):(ida<idb?1:ida>idb?-1:0);
@@ -1148,9 +1226,10 @@ function mergeData(L,R){
   const log=uni(L.log,R.log,x=>[x.t,x.type,x.itemId,x.qty,x.note].join('|')).sort((a,b)=>desc(a.t||'',b.t||'',a.itemId||'',b.itemId||''));
   const suppliers=uni(L.suppliers,R.suppliers,x=>String(x.name||'').toLowerCase()).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   const counters={...(R.counters||{})};for(const k in (L.counters||{}))counters[k]=Math.max(counters[k]||0,L.counters[k]);
-  return {items,temps,docs,log,suppliers,mins:{...(R.mins||{}),...(L.mins||{})},counters};
+  const clr=Math.max(L.demoClr||0,R.demoClr||0),kp=x=>!x.demo||(x.demoT||0)>=clr;
+  return {items:items.filter(kp),temps:temps.filter(kp),docs:docs.filter(kp),log:log.filter(kp),suppliers:suppliers.filter(kp),mins:{...(R.mins||{}),...(L.mins||{})},counters,demoClr:clr};
 }
-function applyData(d){S.items=d.items;S.temps=d.temps;S.docs=d.docs;S.log=d.log;S.suppliers=d.suppliers;S.mins=d.mins;S.counters=d.counters;HM={};for(const it of S.items){const {u,...r}=it;HM[it.id]=hsh(JSON.stringify(r))}}
+function applyData(d){S.settings.demoClr=d.demoClr||0;S.items=d.items;S.temps=d.temps;S.docs=d.docs;S.log=d.log;S.suppliers=d.suppliers;S.mins=d.mins;S.counters=d.counters;HM={};for(const it of S.items){const {u,...r}=it;HM[it.id]=hsh(JSON.stringify(r))}}
 const b64e=s=>btoa(unescape(encodeURIComponent(s)));
 const b64d=s=>decodeURIComponent(escape(atob(String(s).replace(/\s/g,''))));
 const syncOn=()=>!!(S&&S.settings.ghToken&&/^[\w.\-]+\/[\w.\-]+$/.test(S.settings.ghRepo||''));
