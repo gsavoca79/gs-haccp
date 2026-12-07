@@ -171,7 +171,9 @@ dialog{border-radius:18px;background:var(--panel);color:var(--txt);border-color:
 dialog::backdrop{background:rgba(20,30,25,.45)}
 .filled{border-color:var(--gold)!important;background:var(--tint)!important}
 .thumb{border-radius:10px}
-.mobonly{display:none}
+.sbar{margin-bottom:var(--s3)}
+.sbar input{padding-left:46px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%2356605a' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px center;border-radius:14px}
+html[data-theme=dark] .sbar input{background-color:var(--panel2)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 /* voci di menu a schede */
 .menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-bottom:var(--s4)}
@@ -212,7 +214,7 @@ details.more>*:last-child{margin-bottom:14px}
   .prn{order:2;flex:none!important;margin:0;gap:8px}#pname{display:none}
   .opx{order:3;margin-left:0}
   header.top{padding-top:calc(env(safe-area-inset-top) + 12px);padding-bottom:8px}
-  #view>h2:first-child{display:none}
+  #view>h2:first-of-type{display:none}
   main#view{padding:14px 14px 22px}
   #tabbar{display:flex;flex:none;background:var(--panel);border-top:1px solid var(--line);padding:4px 2px calc(env(safe-area-inset-bottom) + 2px);box-shadow:0 -3px 12px rgba(0,0,0,.07)}
   #tabbar button{flex:1;position:relative;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 6px;font:600 12px/1.1 "Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--mut);min-height:60px;cursor:pointer}
@@ -228,8 +230,7 @@ details.more>*:last-child{margin-bottom:14px}
   #view td:last-child:not(:first-child){flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px}
   #view td:last-child .b,#view td .b{flex:1 1 auto;min-height:42px;padding:8px 12px;font-size:14px}
   #sbadge:not(.bad){display:none}
-  header.top .opx{display:none!important}
-  .mobonly{display:block!important}
+  .sbar{position:sticky;top:0;z-index:3;background:var(--bg);padding:0 0 10px;margin:0 0 4px}
   .grid{gap:0}
   .card{padding:16px}
   .bar>input,.bar>select{flex:1 1 100%;width:100%!important}.bar>span[style*="flex:1"]{display:none}
@@ -243,7 +244,6 @@ details.more>*:last-child{margin-bottom:14px}
   <div class="brandrow">
     <button id="back" onclick="A.back()" aria-label="Indietro">‹</button><div class="mono">GS</div>
     <div class="ttlw"><b class="dt">GIUSEPPE SAVOCA</b><b class="mt" id="ttl"></b><small>Private Luxury Chef · HACCP · <span id="verl"></span></small></div>
-    <div class="opx"><span>Operatore</span><select id="opsel" onchange="A.setOp(this.value)"></select></div>
     <div class="prn"><span class="dot" id="pdot"></span><span id="pname">Stampante non collegata</span><span id="sbadge" style="margin-left:13px"></span></div>
   </div>
   <nav id="nav"></nav>
@@ -636,7 +636,20 @@ function nav(){
   document.body.classList.toggle('sub',!MAINV.includes(view));
 }
 function opUI(){const e=$('#opsel');if(!e)return;const ops=S.settings.operators&&S.settings.operators.length?S.settings.operators:['Operatore'];e.innerHTML=opts(ops,OPN())}
-function render(){nav();opUI();const v=$('#view');v.innerHTML=(V[view]||V.oggi)();(AFTER[view]||(()=>{}))();hydrate();window.scrollTo(0,0);v.scrollTop=0}
+let SQ={};
+const NOSRCH=['magazzino'];
+function searchBar(){if(NOSRCH.includes(view))return '';return '<div class="sbar noprint"><input id="gsq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Cerca in '+esc(TITLES[view]||'questa sezione')+'…" value="'+esc(SQ[view]||'')+'" oninput="A.gsearch(this.value)"></div><div id="gnone" class="empty" style="display:none;margin-bottom:14px">Nessun risultato</div>'}
+function gfilter(){
+  const q=(SQ[view]||'').trim().toLowerCase();const v=$('#view');if(!v||NOSRCH.includes(view))return;
+  const sel=view==='imp'?'.card':'tr,.mrow,.fi';
+  const dataRow=e=>!(e.matches('tr')&&e.querySelector('th'));
+  const its=[...v.querySelectorAll(sel)].filter(dataRow);
+  its.forEach(e=>{e.style.display=(!q||e.textContent.toLowerCase().includes(q))?'':'none'});
+  if(view!=='imp')v.querySelectorAll('.card,.menu').forEach(c=>{const x=[...c.querySelectorAll(sel)].filter(dataRow);if(!x.length)return;c.style.display=(!q||x.some(e=>e.style.display!=='none'))?'':'none'});
+  if(view==='etichette'){const s=$('#l_it');if(s){const cur=s.value;[...s.options].forEach(o=>{if(!o.value)return;const hit=!q||o.textContent.toLowerCase().includes(q)||o.value===cur;o.hidden=!hit;o.disabled=!hit})}}
+  const n=$('#gnone');if(n){const any=its.some(e=>e.style.display!=='none')||view==='etichette'||!its.length;n.style.display=(q&&!any)?'block':'none'}
+}
+function render(){nav();opUI();const v=$('#view');v.innerHTML=searchBar()+(V[view]||V.oggi)();(AFTER[view]||(()=>{}))();hydrate();gfilter();window.scrollTo(0,0);v.scrollTop=0}
 const V={},AFTER={};
 function allergenChips(prefix,sel=[]){return '<div class="chips">'+ALLERGENI.map(a=>'<label><input type="checkbox" class="'+prefix+'" value="'+a[0]+'"'+(sel.includes(a[0])?' checked':'')+'><span>'+a[1]+'</span></label>').join('')+'</div>'}
 function checked(cls){return [...document.querySelectorAll('.'+cls+':checked')].map(e=>e.value)}
@@ -653,7 +666,7 @@ V.oggi=()=>{
   const n=scad.length+low.length+tAlert;
   const det=[];if(scad.length)det.push(scad.length+' in scadenza o scaduti');if(low.length)det.push(low.length+' sotto scorta');if(tAlert)det.push(tAlert+' temperature fuori soglia');
   return '<h2>Tracciabilità</h2>'+
-  '<div class="card"><div class="ucard"><div class="bigmono">GS</div><div><small>La tua sede</small><b>Giuseppe Savoca</b><div class="mut" style="font-size:14px">Private Luxury Chef · HACCP</div><div class="mobonly"><label style="margin:8px 0 3px">Operatore</label><select style="min-height:42px" onchange="A.setOp(this.value)">'+opts(S.settings.operators&&S.settings.operators.length?S.settings.operators:['Operatore'],OPN())+'</select></div></div></div></div>'+
+  '<div class="card"><div class="ucard"><div class="bigmono">GS</div><div><small>La tua sede</small><b>Giuseppe Savoca</b><div class="mut" style="font-size:14px">Private Luxury Chef · HACCP</div></div></div></div>'+
   (n?'<div class="ban warn"><span>⚠</span><span>Da controllare oggi<small>'+det.join(' · ')+'</small></span></div>':'<div class="ban ok"><span>✓</span><span>Tutto in ordine<small>Nessuna scadenza imminente né temperatura fuori soglia.</small></span></div>')+
   '<div class="sub-t">La tua tracciabilità</div><div class="sub-d">Alimenti, preparazioni ed etichette a portata di mano.</div>'+
   '<div class="menu">'+
@@ -742,7 +755,7 @@ V.etichette=()=>{
   '<div><label>Copie</label><input id="l_n" type="number" min="1" max="99" value="'+L.copies+'" oninput="A.lbl()"></div></div>'+
   '<div id="l_item"><label>Lotto</label><select id="l_it" onchange="A.lbl()"><option value="">— scegli —</option>'+items.map(i=>'<option value="'+i.id+'"'+(i.id===L.itemId?' selected':'')+'>'+esc(i.name)+' · '+esc(i.id)+'</option>').join('')+'</select></div>'+
   '<div id="l_free" style="display:none"><label>Titolo</label><input id="l_t" oninput="A.lbl()"><label>Riga 1</label><input id="l_1" oninput="A.lbl()"><label>Riga 2</label><input id="l_2" oninput="A.lbl()"><label><input type="checkbox" id="l_gf" onchange="A.lbl()"> Senza glutine</label></div>'+
-  '<div class="row"><div><label>Operatore che produce e stampa</label><select id="l_op" onchange="A.lbl()">'+opts(st.operators&&st.operators.length?st.operators:[OPN()],L.op||OPN())+'</select></div></div>'+
+  '<div class="row"><div><label>Operatore (chi prepara e stampa)</label><select id="l_op" onchange="A.setOp(this.value)">'+opts(st.operators&&st.operators.length?st.operators:[OPN()],L.op||OPN())+'</select></div></div>'+
   '<div class="row"><div><label>Formato (mm)</label><select id="l_size" onchange="A.size()">'+SIZES[cls].map(s=>'<option value="'+s.join('x')+'"'+(s[0]===st.w&&s[1]===st.h?' selected':'')+'>'+s[0]+' × '+s[1]+'</option>').join('')+'</select></div></div>'+
   '<div class="bar"><button class="b" id="l_print" onclick="A.print()">Stampa</button><button class="b g" onclick="A.png()">Scarica PNG</button><button class="b g" onclick="A.share()">Condividi immagine</button></div></div>'+
   '<div><div class="card"><h3 style="margin-top:0">Anteprima</h3><canvas id="l_cv" class="prev"></canvas><div class="note" id="l_info"></div></div>'+
@@ -817,8 +830,9 @@ V.imp=()=>{
 
 /* ===================== azioni ===================== */
 const A={
-  go(v){view=v;render()},
-  back(){view=PARENT[view]||'oggi';render()},
+  go(v){if(v!==view)SQ={};view=v;render()},
+  gsearch(q){SQ[view]=q;gfilter()},
+  back(){SQ={};view=PARENT[view]||'oggi';render()},
   theme(){const d=document.documentElement;const n=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('gs_theme',n)}catch(e){}render()},
   async saveRecv(print){
     const name=val('r_name');if(!name)return toast('Scrivi il nome del prodotto');
@@ -1020,7 +1034,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-07.26';
+const APP_VER='2026-12-07.27';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
