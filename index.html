@@ -103,7 +103,6 @@ img,canvas,video,svg{max-width:100%;height:auto}
   .opx{order:4;flex:none}.opx select{max-width:150px;padding:4px 6px;font-size:12px}
   header.top{padding-top:calc(env(safe-area-inset-top) + 18px)}
   nav button{padding:9px var(--s3);font-size:12px}
-  #sbadge{margin-left:auto!important}
   .bar>.b,.bar>button,.bar>a{flex:1 1 auto}
   dialog{width:calc(100vw - 24px);max-width:none}
   table{display:block;overflow-x:auto}
@@ -216,7 +215,7 @@ details.more>*:last-child{margin-bottom:14px}
   .brandrow{flex-wrap:nowrap;align-items:center;gap:10px;padding:6px 14px}
   .brandrow>.mono{flex:none!important;width:34px;height:34px}
   .brandrow>.ttlw{order:1;flex:1 1 0!important;min-width:0}
-  .prn{order:2;flex:none!important;margin:0;gap:8px}#pname{display:none}
+  .prn{order:2;flex:none!important;margin:0;gap:0;font-size:11px}#pname{display:inline}
   .opx{order:3;margin-left:0}
   header.top{padding-top:calc(env(safe-area-inset-top) + 12px);padding-bottom:8px}
   #view>h2:first-of-type{display:none}
@@ -234,7 +233,6 @@ details.more>*:last-child{margin-bottom:14px}
   #view td:first-child{flex:1 1 100%}
   #view td:last-child:not(:first-child){flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px}
   #view td:last-child .b,#view td .b{flex:1 1 auto;min-height:42px;padding:8px 12px;font-size:14px}
-  #sbadge:not(.bad){display:none}
   .grid{gap:0}
   .card{padding:16px}
   .bar>input,.bar>select{flex:1 1 100%;width:100%!important}.bar>span[style*="flex:1"]{display:none}
@@ -254,6 +252,14 @@ details.more>*:last-child{margin-bottom:14px}
 #welcome .wbtn2{width:100%;margin-top:10px;min-height:48px;border:0;border-radius:16px;background:var(--panel2);color:var(--txt);font:600 15px system-ui,sans-serif}
 #welcome .werr{color:var(--bad);font-size:14px;min-height:18px;margin-top:8px}
 @media print{#welcome{display:none!important}}
+
+/* v44: stato stampante e sync impilati a destra, abbreviati */
+.prn{margin-left:auto!important;display:flex!important;flex-direction:column!important;align-items:flex-end!important;gap:1px!important;font-size:12px;line-height:1.25;flex-wrap:nowrap!important}
+.prn .pl{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.brandrow{align-items:center!important}.prn{align-self:center}#pl3{font-size:10px;opacity:.75;letter-spacing:.06em}#sbadge{margin:0!important}#sbadge:empty{display:none}#sbadge.bad{color:#ffd2cc!important}
+@media(min-width:821px){header.top .mt{display:none!important}.brandrow{padding-top:10px;padding-bottom:6px}}
+@media(max-width:820px){.prn{margin-left:0!important}}
+@media(min-width:821px){.ttlw{display:flex;flex-direction:column;justify-content:space-between;height:34px}.ttlw b.dt{line-height:1;margin-top:3px}.ttlw small{line-height:1;margin-bottom:0;text-align:center}}
 </style>
 </head>
 <body>
@@ -262,8 +268,8 @@ details.more>*:last-child{margin-bottom:14px}
 <header class="top">
   <div class="brandrow">
     <button id="back" onclick="A.back()" aria-label="Indietro">‹</button><div class="mono">GS</div>
-    <div class="ttlw"><b class="dt">GIUSEPPE SAVOCA</b><b class="mt" id="ttl"></b><small>Private Luxury Chef · HACCP · <span id="verl"></span></small></div>
-    <div class="prn"><span class="dot" id="pdot"></span><span id="pname">Stampante non collegata</span><span id="sbadge" style="margin-left:13px"></span></div>
+    <div class="ttlw"><b class="dt">GIUSEPPE SAVOCA</b><b class="mt" id="ttl"></b><small>Private Luxury Chef<span id="verl" style="display:none"></span></small></div>
+    <div class="prn"><div class="pl" id="pl1"><span class="dot" id="pdot"></span><span id="pname">Stampante off</span></div><div class="pl" id="pl2"><span id="sbadge"></span></div><div class="pl" id="pl3" style="order:2"><span id="verr"></span></div></div>
   </div>
   <div class="hsrch noprint" id="hsrch"><input id="gsq" type="search" enterkeyhint="search" autocomplete="off" oninput="A.gsearch(this.value)"></div>
   <nav id="nav"></nav>
@@ -540,7 +546,7 @@ NB.print=async function(bmp,copies,onProg){
   await NB.req(0xF3,[1],1500);                                     /* fine stampa */
   if(!ok)throw new Error('La stampante non ha confermato la fine della stampa. Controlla etichette e coperchio.');
 };
-function prnUI(){$('#pdot').className='dot'+(NB.connected?' on':'');$('#pname').textContent=NB.connected?NB.name:'Stampante non collegata';if(typeof view!=='undefined'&&view==='etichette')paintPrn()}
+function prnUI(){$('#pdot').className='dot'+(NB.connected?' on':'');$('#pname').textContent=NB.connected?String(NB.name||'Stampante').slice(0,14):'Stampante off';stOrder();if(typeof view!=='undefined'&&view==='etichette')paintPrn()}
 
 /* ===================== lettura intelligente di etichette e documenti ===================== */
 const SC_MONTHS={gen:1,feb:2,mar:3,apr:4,mag:5,giu:6,lug:7,ago:8,set:9,ott:10,nov:11,dic:12,jan:1,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,dec:12};
@@ -1120,7 +1126,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-07.42';
+const APP_VER='2026-12-07.48';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
@@ -1158,7 +1164,8 @@ async function ghReq(method,path,body,accept){
 async function ghGet(p){const R='/repos/'+S.settings.ghRepo;const j=await ghReq('GET',R+'/contents/'+p);if(!j)return null;
   let t;if(j.content&&j.encoding==='base64')t=b64d(j.content);else{const b=await ghReq('GET',R+'/git/blobs/'+j.sha);t=b64d(b.content)}return {sha:j.sha,text:t}}
 const ghPut=(p,text,sha,msg)=>ghReq('PUT','/repos/'+S.settings.ghRepo+'/contents/'+p,{message:msg||'sync',content:b64e(text),sha:sha||undefined});
-function syMsg(m,bad){const e=document.getElementById('sy_st');if(e){e.textContent=m;e.style.color=bad?'var(--bad)':'var(--mut)'}const b=document.getElementById('sbadge');if(b){b.textContent=m.length>26?(bad?'Sync: errore':'Sync…'):m;b.style.color=bad?'var(--bad)':'';b.className=bad?'bad':''}}
+function stOrder(){try{const a=document.getElementById('pl1'),b=document.getElementById('pl2'),x=(document.getElementById('pname').textContent||'').length+2,y=(document.getElementById('sbadge').textContent||'').length;if(a&&b){a.style.order=x>=y?0:1;b.style.order=x>=y?1:0}}catch(e){}}
+function syMsg(m,bad){const e=document.getElementById('sy_st');if(e){e.textContent=m;e.style.color=bad?'var(--bad)':'var(--mut)'}const b=document.getElementById('sbadge');if(b){const mm=String(m).match(/(\d{1,2}:\d{2})/);b.textContent=bad?(/offline/i.test(m)?'Sync offline':'Sync errore'):(/^Sincronizzato/.test(m)&&mm?'Sync '+mm[1]:'Sync…');stOrder();b.style.color=bad?'var(--bad)':'';b.className=bad?'bad':''}}
 const hhmm=()=>{const d=new Date();return z2(d.getHours())+':'+z2(d.getMinutes())};
 async function syncPhotos(){
   const keys=new Set();for(const it of S.items)if(it.photo)keys.add(it.photo);for(const d of S.docs)if(d.photo)keys.add(d.photo);
@@ -1255,9 +1262,9 @@ function welcome(force){
   const md=S.settings.mdays;if(md)for(const k in md)if(METHODS[k])METHODS[k].d=md[k];
   await idb.open();
   if(location.hash.startsWith('#sync=')){const ok=importCode(location.hash.slice(1));try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(ok)setTimeout(()=>toast('Dispositivo collegato: sincronizzo…',3500),500)}
-  render();prnUI();welcome();
+  render();prnUI();try{if(syncOn()&&S.settings.lastSync){const d=new Date(S.settings.lastSync);syMsg('Sincronizzato alle '+z2(d.getHours())+':'+z2(d.getMinutes()))}}catch(e){}welcome();
   if(syncOn())syncNow(false);
-  checkUpdate(false);try{document.getElementById("verl").textContent="v"+APP_VER.split(".").pop()}catch(e){}
+  checkUpdate(false);try{document.getElementById("verl").textContent="v"+APP_VER.split(".").pop()}catch(e){}try{document.getElementById("verr").textContent="GS HACCP v"+APP_VER.split(".").pop()}catch(e){}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(syncOn()&&Date.now()-SYNC.last>60000){SYNC.last=Date.now();syncNow(false)}if(Date.now()-(SYNC.upd||0)>600000){SYNC.upd=Date.now();checkUpdate(false)}}});
   window.addEventListener('online',()=>syncNow(false));
   setInterval(()=>{if(document.visibilityState==='visible'&&syncOn())syncNow(false)},180000);
