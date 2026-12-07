@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="GS HACCP">
 <meta name="theme-color" content="#22745a">
+<script>try{if(sessionStorage.getItem("gs_in")!=="1")document.documentElement.style.background="#22745a"}catch(e){}</script>
 <script>try{var _t=localStorage.getItem("gs_theme");if(_t)document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
 
 <meta charset="utf-8">
@@ -642,8 +643,8 @@ function parseScan(text,suppliers){
 let view='oggi';
 const TABS=[['oggi','Tracciabilità'],['ricevimento','Ricevi merce'],['magazzino','Magazzino'],['prep','Preparazioni'],['etichette','Etichette'],['temp','Temperature'],['doc','Documenti'],['forn','Fornitori'],['registro','Registro'],['gestione','Gestione']];
 const MAINV=['oggi','temp','registro','gestione'];
-let HIST=[];const PARENT={ricevimento:'oggi',magazzino:'oggi',prep:'oggi',etichette:'oggi',doc:'oggi',forn:'gestione',imp:'gestione',ops:'gestione',ricetta:'prep'};
-const TITLES={oggi:'Tracciabilità',ricevimento:'Ricevi merce',magazzino:'Magazzino',prep:'Preparazioni',etichette:'Etichette',temp:'Temperature',doc:'Documenti',forn:'Fornitori',registro:'Registro',imp:'Impostazioni',ops:'Operatori',ricetta:'Ricetta',gestione:'Gestione'};
+let HIST=[];const PARENT={ricevimento:'oggi',magazzino:'oggi',prep:'oggi',etichette:'oggi',doc:'oggi',forn:'gestione',imp:'gestione',ops:'gestione',ricetta:'prep',ricette:'gestione'};
+const TITLES={oggi:'Tracciabilità',ricevimento:'Ricevi merce',magazzino:'Magazzino',prep:'Preparazioni',etichette:'Etichette',temp:'Temperature',doc:'Documenti',forn:'Fornitori',registro:'Registro',imp:'Impostazioni',ops:'Operatori',ricetta:'Ricetta',ricette:'Ricette',gestione:'Gestione'};
 const SVG=p=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
 const IC={recv:SVG('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v9"/>'),stock:SVG('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),prep:SVG('<path d="M4 11h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 11h20M9 7c0-1.5 1-2 1-3M14 7c0-1.5 1-2 1-3"/>'),label:SVG('<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),doc:SVG('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>'),temp:SVG('<path d="M14 14V5a2 2 0 0 0-4 0v9a4 4 0 1 0 4 0z"/>'),reg:SVG('<path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2M9 12h6M9 16h6"/>'),gest:SVG('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),forn:SVG('<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M17 5a3.5 3.5 0 0 1 0 7M22 20c0-2.5-1.5-4.5-4-5.3"/>'),print:SVG('<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>'),moon:SVG('<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>'),sync:SVG('<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>'),set:SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>')};
 const mrow=(ic,t,sub,go,cls)=>'<button class="mrow '+(cls||'')+'" onclick="'+go+'"><span class="mi">'+IC[ic]+'</span><span class="mt2"><b>'+t+'</b><small>'+sub+'</small></span><span class="chev">›</span></button>';
@@ -705,6 +706,8 @@ V.oggi=()=>{
 V.gestione=()=>{
   const dark=document.documentElement.getAttribute('data-theme')==='dark';
   return '<h2>Gestione</h2><div class="menu">'+
+  mrow('doc','Ricette da stampare','Ricette con ingredienti e dosi, in A4',"A.go('ricette')")+
+  mrow('forn','Food cost','Costo dei piatti e listino prezzi',"location.replace('foodcost.html')")+mrow('forn','Menu','Crea e stampa i menu',"location.replace('menu.html')")+mrow('forn','Preventivi','Preventivi per i clienti',"location.replace('preventivi.html')")+
   mrow('forn','Fornitori','Elenco, contatti e importazione CSV',"A.go('forn')")+
   mrow('doc','Fatture e documenti','Archivio di acquisto',"A.go('doc')")+
   mrow('forn','Cambia operatore / Esci','Torna alla pagina di apertura',"A.logout()")+
@@ -726,6 +729,7 @@ V.ricevimento=()=>{
   return '<h2>Ricevi merce</h2><div class="grid"><div class="card">'+scanBar('recv')+
   '<label>Prodotto</label><input id="r_name" list="dl_names" placeholder="es. Filetto di manzo" autocomplete="off"><datalist id="dl_names">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>'+
   '<div class="row2"><div><label>Quantità</label><input id="r_qty" inputmode="decimal" placeholder="0"></div><div><label>Unità</label><select id="r_unit">'+opts(UNITS)+'</select></div></div>'+
+  '<div class="row2"><div><label>Prezzo pagato € (per unità, facoltativo)</label><input id="r_price" inputmode="decimal" placeholder="es. 12,50"></div><div></div></div>'+
   '<label>Fornitore</label><input id="r_sup" list="dl_sup" placeholder="scegli o scrivi" autocomplete="off"><datalist id="dl_sup">'+S.suppliers.map(s=>'<option value="'+esc(s.name)+'">').join('')+'</datalist>'+
   '<div class="row2"><div><label>Scadenza / TMC</label><input id="r_exp" type="date"></div><div><label>Temperatura °C</label><input id="r_temp" inputmode="decimal" placeholder="alla consegna"></div></div>'+
   '<label>Controllo merce</label><select id="r_ok"><option value="ok">Conforme</option><option value="no">Non conforme (respinto)</option></select>'+
@@ -781,6 +785,10 @@ function recipeData(it){
   if(it.blast)meta.push(['Abbattimento',blastTxt(it.blast)]);
   return {title:it.name,meta:meta.filter(m=>m[1]),ing,proc:it.proc||'',note:it.note||'',all:(it.allergens||[]),gf:it.gf,brand:S.settings.brand||''}
 }
+V.ricette=()=>{
+  const seen=new Set(),rows=[];for(const i of S.items.filter(i=>i.type==='prep')){const k=(i.name||'').toLowerCase();if(seen.has(k))continue;seen.add(k);rows.push(i)}
+  rows.sort((a,b)=>a.name.localeCompare(b.name,'it'));
+  return '<h2>Ricette da stampare</h2><div class="card">'+(rows.length?rows.map(i=>'<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)"><div><b>'+esc(i.name)+'</b><br><small>'+(i.ingredients||[]).length+' ingredienti · ultima '+fmtDT(i.made)+'</small></div><div class="bar" style="margin:0"><button class="b s" onclick="A.recipe(\''+i.id+'\')">Apri e stampa</button><button class="b g s" onclick="A.ingrLabel(\''+i.id+'\')">Etichetta ingredienti</button></div></div>').join(''):'<p class="mut">Nessuna ricetta. Si crea da Preparazioni, quando registri una preparazione con i suoi ingredienti e le dosi.</p>')+'</div><div class="note">Per le ricette di piatti con costo e dosi, usa anche <b>Food cost</b> in Gestione.</div>'};
 V.ricetta=()=>{const it=itemById(RID);if(!it)return '<h2>Ricetta</h2><div class="empty">Preparazione non trovata.</div>';const r=recipeData(it);
   return '<h2 class="noprint">Ricetta</h2><div class="bar noprint" style="margin-bottom:12px"><button class="b" onclick="A.rprint()">Stampa</button><button class="b g" onclick="A.rshare()">Condividi / salva immagine</button></div>'+
   '<div class="card rsheet"><div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)">'+esc(r.brand)+'</div><h2 style="margin:4px 0 12px;display:block!important">'+esc(r.title)+'</h2>'+
@@ -903,7 +911,7 @@ const A={
     const sup=val('r_sup');if(sup&&!S.suppliers.some(s=>s.name.toLowerCase()===sup.toLowerCase()))S.suppliers.push({name:sup,cat:'',contact:'',notes:''});
     const t=num(val('r_temp')),loc=val('r_loc');let warn='';
     if(t!=null){const frozen=loc==='Freezer'||/surgel|congel/i.test(name);if(frozen&&t>S.settings.freezerMax)warn='Temperatura alla consegna sopra soglia freezer';else if(!frozen&&loc==='Frigo'&&t>S.settings.fridgeMax)warn='Temperatura alla consegna sopra soglia frigo'}
-    const it={op:OPN(),id:nextId('IN'),type:'ing',name,supplier:sup,supLot:val('r_lot'),expiry:val('r_exp'),qty:qty||0,qtyLeft:ok?(qty||0):0,unit:val('r_unit'),temp:t,status:ok?'ok':'respinto',allergens:checked('r_al'),gf:$('#r_gf').checked,loc,doc:val('r_doc'),photo,received:nowLocal(),note:val('r_note')};
+    const it={op:OPN(),id:nextId('IN'),type:'ing',name,supplier:sup,supLot:val('r_lot'),expiry:val('r_exp'),qty:qty||0,qtyLeft:ok?(qty||0):0,unit:val('r_unit'),price:num(val('r_price'))||0,temp:t,status:ok?'ok':'respinto',allergens:checked('r_al'),gf:$('#r_gf').checked,loc,doc:val('r_doc'),photo,received:nowLocal(),note:val('r_note')};
     S.items.unshift(it);save();
     if(warn)toast(warn,4500);else toast(ok?'Registrato: '+it.id:'Registrato come respinto');
     if(print&&ok){L.kind='auto';L.itemId=it.id;view='etichette';render()}else render();
@@ -927,10 +935,10 @@ const A={
       save();L.kind='auto';L.itemId=id;view='etichette';render()})},
   wOp(){const v=val('w_op'),pin=(S.settings.opPins||{})[v];const h=$('#w_hint');if(h)h.textContent=pin?'':'Questo operatore non ha un PIN: puoi entrare senza. Impostalo da Gestione → Operatori.';const e=$('#w_err');if(e)e.textContent='';const i=$('#w_pin');if(i)i.value=''},
   wEnter(){const v=val('w_op'),pin=(S.settings.opPins||{})[v];if(pin&&val('w_pin')!==pin){$('#w_err').textContent='PIN errato';$('#w_pin').value='';return}A.wIn(v)},
-  wIn(v){S.settings.operator=v;L.op=v;save();try{sessionStorage.setItem('gs_in','1')}catch(e){}const w=$('#welcome');if(w)w.style.display='none';render()},
+  wIn(v){S.settings.operator=v;L.op=v;save();try{sessionStorage.setItem('gs_in','1')}catch(e){}const w=$('#welcome');if(w)w.style.display='none';document.documentElement.style.background='';render()},
   wNew(){const e=$('#w_new');e.style.display=e.style.display==='none'?'block':'none'},
   wSave(){const n=(val('w_nn')||'').trim(),pin=(val('w_np')||'').trim();if(!n){$('#w_err').textContent='Scrivi il nome';return}if(!/^\d{4,8}$/.test(pin)){$('#w_err').textContent='Inserisci un PIN da 4 a 8 cifre';return}const st=S.settings;st.operators=st.operators||[];if(st.operators.some(x=>x.toLowerCase()===n.toLowerCase())){$('#w_err').textContent='Operatore già presente';return}st.operators.push(n);st.opPins=st.opPins||{};st.opPins[n]=pin;A.wIn(n)},
-  logout(){try{sessionStorage.removeItem('gs_in')}catch(e){}welcome(true)},
+  logout(){try{sessionStorage.removeItem('gs_in')}catch(e){}document.documentElement.style.background='#22745a';welcome(true)},
   setOp(v){const pin=(S.settings.opPins||{})[v];const apply=()=>{S.settings.operator=v;L.op=v;save();toast('Operatore: '+v);if(view==='etichette')render()};
     if(!pin)return apply();
     modal('PIN di '+v,'<label>PIN</label><input id="m_pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">','Entra',()=>{if(val('m_pin')!==pin){toast('PIN errato');return false}apply()});
@@ -989,7 +997,7 @@ const A={
   },
   recipe(id){RID=id;A.go('ricetta')},
   ingrLabel(id){L.kind='ingr';L.itemId=id;A.go('etichette');$('#l_kind').value='ingr';A.lbl()},
-  rprint(){if(isNative())return A.rshare();window.print()},
+  rprint(){if(isNative()){const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.NativePrint,it=itemById(RID);if(P&&it){P.printImage({data:recipeCanvas(it).toDataURL('image/png').split(',')[1],name:'Ricetta '+it.name}).catch(e=>toast('Stampa non riuscita'));return}return A.rshare()}window.print()},
   async rshare(){const it=itemById(RID);if(!it)return;recipeCanvas(it).toBlob(async b=>{const f=new File([b],'ricetta_'+it.id+'.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();toast('Scaricata: aprila e stampala')}}catch(e){}})},
   png(){const a=document.createElement('a');a.href=$('#l_cv').toDataURL('image/png');a.download='etichetta_'+(L.itemId||'libera')+'.png';a.click()},
   async share(){const cv=$('#l_cv');cv.toBlob(async b=>{const f=new File([b],'etichetta.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else{A.png();toast('Condivisione non disponibile: scaricato il PNG')}}catch(e){}})},
@@ -1112,7 +1120,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-07.37';
+const APP_VER='2026-12-07.42';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';

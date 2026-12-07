@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#22745a"><title>Food cost · GS</title><link rel="stylesheet" href="suite.css"></head>
+<body><div id="app"></div><script src="suite.js"></script><script>
+let view='piatti',ed=null,fq='';const CATS=['Antipasto','Primo','Secondo','Contorno','Dolce','Altro'];
+function go(v){view=v;ed=null;render()}
+function render(){let h='<h2>Food cost</h2>'+tabs([['piatti','Piatti'],['listino','Listino prezzi'],['riep','Riepilogo'],['imp','Impostazioni']],view,'go');
+  h+=view==='piatti'?(ed?editor():list()):view==='listino'?listino():view==='riep'?riep():settingsHTML();shell('Food cost',h);if(ed)refresh()}
+function fcTag(c,sell){if(!sell||c==null)return '';const p=c/sell*100;return '<span class="tag '+(p<=D.st.fc?'ok':p<=D.st.fc+8?'warn':'bad')+'">'+pc(p)+'</span>'}
+function list(){const q=fq.toLowerCase(),ds=D.dishes.filter(d=>!q||d.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'it'));
+  return '<div class="card"><div class="bar" style="margin-top:0"><input id="q" placeholder="Cerca un piatto" value="'+esc(fq)+'" oninput="fq=this.value;render();document.getElementById(\'q\').focus()" style="flex:1"><button class="b" onclick="newDish()">Nuovo piatto</button></div>'+
+  (ds.length?ds.map(d=>{const c=dishCost(d);return '<div class="item" onclick="editDish(\''+d.id+'\')"><div><b>'+esc(d.name)+'</b><small>'+esc(d.cat)+' · '+(num(d.portions)||1)+' porzioni'+(c.miss.length?' · <span style="color:var(--warn)">manca il prezzo di '+esc(c.miss.join(', '))+'</span>':'')+'</small></div><div class="right"><b>'+eur(c.pp)+'</b><small>a porzione</small><br>'+fcTag(c.pp,num(d.sell))+'</div></div>'}).join(''):'<p class="mut">Nessun piatto. Crea il primo con “Nuovo piatto”.</p>')+'</div>'}
+function newDish(){ed={id:uid('d'),name:'',cat:'Primo',portions:4,sell:'',lines:[{n:'',q:'',u:'g',y:100}],all:[],note:''};render()}
+function editDish(id){ed=JSON.parse(JSON.stringify(D.dishes.find(d=>d.id===id)));render()}
+function editor(){const d=ed;return '<div class="grid"><div class="card"><h3>'+(D.dishes.some(x=>x.id===d.id)?'Modifica piatto':'Nuovo piatto')+'</h3>'+
+ '<label>Nome del piatto</label><input value="'+esc(d.name)+'" oninput="ed.name=this.value">'+
+ '<div class="row"><div><label>Categoria</label><select onchange="ed.cat=this.value">'+opts(CATS,d.cat)+'</select></div><div><label>Porzioni della ricetta</label><input type="number" min="1" value="'+esc(d.portions)+'" oninput="ed.portions=this.value;refresh()"></div><div><label>Prezzo di vendita a porzione €</label><input type="number" step="0.01" value="'+esc(d.sell)+'" oninput="ed.sell=this.value;refresh()"></div></div>'+
+ '<h3 style="margin-top:18px">Ingredienti</h3><datalist id="dl">'+allNames().map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist><div id="lines">'+d.lines.map(lineRow).join('')+'</div><div class="bar"><button class="b g" onclick="addLine()">Aggiungi ingrediente</button></div>'+
+ '<label>Allergeni</label><div style="display:flex;flex-wrap:wrap;gap:6px 14px">'+ALL.map(a=>'<label style="margin:0;font-weight:400;color:var(--txt)"><input type="checkbox" '+(d.all.includes(a)?'checked ':'')+'onchange="togAll(\''+a+'\',this.checked)"> '+a+'</label>').join('')+'</div>'+
+ '<label>Note e procedimento</label><textarea oninput="ed.note=this.value">'+esc(d.note)+'</textarea>'+
+ '<div class="bar"><button class="b" onclick="saveDish()">Salva</button><button class="b g" onclick="ed=null;render()">Annulla</button>'+'<button class="b g" onclick="prnDish(false)">Stampa ricetta A4</button><button class="b g" onclick="prnDish(true)">Condividi immagine</button>'+(D.dishes.some(x=>x.id===d.id)?'<button class="b g" onclick="dupDish()">Duplica</button><button class="b r" onclick="delDish()">Elimina</button>':'')+'</div></div>'+
+ '<div><div class="card" id="sum"></div></div></div>'}
+function lineRow(l,i){return '<div class="ln"><div><label>Ingrediente</label><input list="dl" value="'+esc(l.n)+'" oninput="ed.lines['+i+'].n=this.value;refresh()"></div><div><label>Quantità</label><input type="number" step="any" inputmode="decimal" value="'+esc(l.q)+'" oninput="ed.lines['+i+'].q=this.value;refresh()"></div><div><label>Unità</label><select onchange="ed.lines['+i+'].u=this.value;refresh()">'+opts(UNITS,l.u)+'</select></div><div><label>Resa %</label><input type="number" value="'+esc(l.y)+'" oninput="ed.lines['+i+'].y=this.value;refresh()"></div><div><span class="c" id="lc'+i+'">—</span> <button class="b r s" onclick="rmLine('+i+')">✕</button></div></div>'}
+function addLine(){ed.lines.push({n:'',q:'',u:'g',y:100});$('#lines').innerHTML=ed.lines.map(lineRow).join('');refresh()}
+function rmLine(i){ed.lines.splice(i,1);if(!ed.lines.length)ed.lines.push({n:'',q:'',u:'g',y:100});$('#lines').innerHTML=ed.lines.map(lineRow).join('');refresh()}
+function togAll(a,on){const s=new Set(ed.all);on?s.add(a):s.delete(a);ed.all=[...s]}
+function refresh(){if(!ed)return;ed.lines.forEach((l,i)=>{const e=$('#lc'+i);if(!e)return;if(!l.n){e.textContent='—';return}const r=lineCost(l);e.innerHTML=r.c==null?'<span style="color:var(--warn)" title="'+esc(r.why)+'">?</span>':eur(r.c)});
+  const c=dishCost(ed),sell=num(ed.sell),fc=D.st.fc;let h='<h3>Costo</h3><div class="kpis" style="grid-template-columns:1fr 1fr"><div class="kpi"><b>'+eur(c.total)+'</b><span>costo ricetta</span></div><div class="kpi"><b>'+eur(c.pp)+'</b><span>a porzione</span></div></div>';
+  if(sell)h+='<div class="kpi"><b>'+pc(c.pp/sell*100)+'</b><span>food cost sul prezzo di vendita</span></div>';
+  h+='<div class="note">Per rispettare il '+fc+'% di food cost il prezzo di vendita a porzione dovrebbe essere almeno <b>'+eur(c.pp/(fc/100))+'</b>.</div>';
+  if(c.miss.length)h+='<div class="note" style="background:var(--warnbg)">Costo incompleto: manca il prezzo di <b>'+esc(c.miss.join(', '))+'</b>. Inseriscilo nel Listino prezzi o registra la merce con il prezzo in HACCP.</div>';
+  $('#sum').innerHTML=h}
+function saveDish(){if(!ed.name.trim())return toast('Scrivi il nome del piatto');ed.lines=ed.lines.filter(l=>l.n.trim());const i=D.dishes.findIndex(x=>x.id===ed.id);i>=0?D.dishes[i]=ed:D.dishes.push(ed);save();ed=null;toast('Piatto salvato');render()}
+function dupDish(){const c=JSON.parse(JSON.stringify(ed));c.id=uid('d');c.name+=' (copia)';ed=c;render()}
+function delDish(){if(!confirm('Eliminare questo piatto?'))return;D.dishes=D.dishes.filter(x=>x.id!==ed.id);D.menus.forEach(m=>m.courses.forEach(c=>{if(c.dish===ed.id)c.dish=''}));save();ed=null;render()}
+function dishBlocks(d){const bl=[{t:'brand',x:brand()},{t:'sp'},{t:'title',x:d.name},{t:'sub',x:d.cat},{t:'sp'},{t:'kv',k:'Porzioni',v:String(num(d.portions)||1)},{t:'h',x:'Ingredienti e dosi'}];
+  for(const l of d.lines){if(!l.n)continue;bl.push({t:'row',l:l.n+(num(l.y)&&num(l.y)<100?' (resa '+l.y+'%)':''),r:(l.q||'')+' '+l.u})}
+  if((d.all||[]).length)bl.push({t:'sp'},{t:'p',x:'Allergeni: '+d.all.join(', ')});
+  if(d.note)bl.push({t:'h',x:'Procedimento e note'},{t:'p',x:d.note});return bl}
+function prnDish(share){if(!ed.name.trim())return toast('Scrivi il nome del piatto');const b=dishBlocks(ed);share?shareDoc(b,'ricetta_'+ed.name.replace(/\W+/g,'_')):printDoc(b,'ricetta')}
+/* listino */
+function listino(){const hp=hPrices(),names=allNames();
+  return '<div class="card"><div class="note">Il prezzo si aggiorna da solo con l\'ultima merce registrata in HACCP (campo prezzo in “Ricevi merce”). Scrivi qui il tuo prezzo come riserva, oppure spunta “Sempre il mio” per usarlo al posto di quello delle ricevute.</div>'+
+  '<div class="bar" style="margin-top:0"><input id="nn" placeholder="Nuovo ingrediente" style="flex:1"><button class="b" onclick="addList()">Aggiungi</button></div>'+
+  (names.length?names.map(n=>{const k=nk(n),m=D.list.find(x=>nk(x.name)===k)||{},h=hp[k],pr=priceOf(n),q=esc(n).replace(/'/g,"\\'");
+   return '<div class="item" style="display:block;cursor:default"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><b>'+esc(n)+'</b><small>'+(h?'Ultima ricevuta: '+eur(h.p)+'/'+h.b+' · '+esc(h.date)+(h.sup?' · '+esc(h.sup):''):'Nessuna ricevuta con prezzo')+'</small></div><div>'+(pr?'<span class="tag">'+eur(pr.p)+'/'+pr.b+' · '+pr.src+'</span>':'<span class="tag warn">manca</span>')+'</div></div>'+
+   '<div class="row" style="margin-top:6px;align-items:end"><div><label>Il mio prezzo €</label><input type="number" step="0.01" inputmode="decimal" value="'+esc(m.price||'')+'" onchange="setList(\''+q+'\',\'price\',this.value)"></div><div><label>per</label><select onchange="setList(\''+q+'\',\'unit\',this.value)">'+opts(['kg','l','pz','g','ml'],m.unit||(h?h.b:'kg'))+'</select></div></div>'+
+   '<label style="display:flex;gap:8px;align-items:center;font-weight:400;color:var(--txt)"><input type="checkbox" '+(m.lock?'checked ':'')+'onchange="setList(\''+q+'\',\'lock\',this.checked)"> Usa sempre il mio prezzo</label></div>'}).join(''):'<p class="mut">Nessun ingrediente.</p>')+'</div>'}
+function addList(){const n=$('#nn').value.trim();if(!n)return;if(!D.list.some(x=>nk(x.name)===nk(n)))D.list.push({name:n,unit:'kg',price:'',lock:false});save();render()}
+function setList(n,f,v){let m=D.list.find(x=>nk(x.name)===nk(n));if(!m){m={name:n,unit:'kg',price:'',lock:false};D.list.push(m)}m[f]=f==='price'?(num(v)||''):v;save();render()}
+/* riepilogo */
+function riep(){const rows=D.dishes.map(d=>({d,c:dishCost(d)})).filter(r=>num(r.d.sell)>0).map(r=>({...r,p:r.c.pp/num(r.d.sell)*100})).sort((a,b)=>b.p-a.p);
+  const incomplete=D.dishes.filter(d=>dishCost(d).miss.length).length,avg=rows.length?rows.reduce((s,r)=>s+r.p,0)/rows.length:null;
+  return '<div class="kpis"><div class="kpi"><b>'+D.dishes.length+'</b><span>piatti</span></div><div class="kpi"><b>'+pc(avg)+'</b><span>food cost medio</span></div><div class="kpi"><b>'+incomplete+'</b><span>con prezzi mancanti</span></div></div>'+
+  '<div class="card"><h3>Dal più caro al più economico</h3>'+(rows.length?rows.map(r=>'<div class="item" onclick="view=\'piatti\';editDish(\''+r.d.id+'\')"><div><b>'+esc(r.d.name)+'</b><small>costo '+eur(r.c.pp)+' · vendita '+eur(num(r.d.sell))+'</small></div><div class="right">'+fcTag(r.c.pp,num(r.d.sell))+'</div></div>').join(''):'<p class="mut">Inserisci il prezzo di vendita nei piatti per vedere il confronto.</p>')+'</div>'}
+render();
+</script></body></html>

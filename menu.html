@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#22745a"><title>Menu · GS</title><link rel="stylesheet" href="suite.css"></head>
+<body><div id="app"></div><script src="suite.js"></script><script>
+let view='menu',ed=null;const KINDS=['Degustazione','Cena','Pranzo','Buffet','Aperitivo','Colazione','Altro'],LB=['Aperitivo','Antipasto','Primo','Secondo','Contorno','Dolce','Piccola pasticceria','Altro'];
+function go(v){view=v;ed=null;render()}
+function render(){let h='<h2>Menu</h2>'+tabs([['menu','I miei menu'],['imp','Impostazioni']],view,'go');h+=view==='imp'?settingsHTML():ed?editor():list();shell('Menu',h);if(ed)refresh()}
+function list(){return '<div class="card"><div class="bar" style="margin-top:0"><button class="b" onclick="newMenu()">Nuovo menu</button></div>'+(D.menus.length?D.menus.map(m=>{const c=menuCost(m),s=num(m.sell);return '<div class="item" onclick="editMenu(\''+m.id+'\')"><div><b>'+esc(m.name)+'</b><small>'+esc(m.kind)+' · '+m.courses.length+' portate'+(c.miss.length?' · <span style="color:var(--warn)">prezzi mancanti</span>':'')+'</small></div><div class="right"><b>'+eur(c.pp)+'</b><small>costo a persona</small>'+(s?'<br><span class="tag">'+eur(s)+' a persona</span>':'')+'</div></div>'}).join(''):'<p class="mut">Nessun menu. Crea il primo con “Nuovo menu”; i piatti si scelgono da quelli del Food cost.</p>')+'</div>'}
+function newMenu(){ed={id:uid('m'),name:'',kind:'Degustazione',sell:'',intro:'',showPrice:true,courses:[{label:'Antipasto',dish:'',text:''}]};render()}
+function editMenu(id){ed=JSON.parse(JSON.stringify(D.menus.find(m=>m.id===id)));render()}
+function dishOpts(sel){return '<option value="">— testo libero —</option>'+D.dishes.slice().sort((a,b)=>a.name.localeCompare(b.name,'it')).map(d=>'<option value="'+d.id+'"'+(d.id===sel?' selected':'')+'>'+esc(d.name)+'</option>').join('')}
+function editor(){const m=ed;return '<div class="grid"><div class="card"><h3>'+(D.menus.some(x=>x.id===m.id)?'Modifica menu':'Nuovo menu')+'</h3><label>Nome del menu</label><input value="'+esc(m.name)+'" oninput="ed.name=this.value">'+
+ '<div class="row"><div><label>Tipo</label><select onchange="ed.kind=this.value">'+opts(KINDS,m.kind)+'</select></div><div><label>Prezzo a persona €</label><input type="number" step="0.01" value="'+esc(m.sell)+'" oninput="ed.sell=this.value;refresh()"></div></div>'+
+ '<label>Presentazione (facoltativa)</label><textarea oninput="ed.intro=this.value">'+esc(m.intro)+'</textarea>'+
+ '<h3 style="margin-top:18px">Portate</h3><div id="cs">'+m.courses.map(courseRow).join('')+'</div><div class="bar"><button class="b g" onclick="addCourse()">Aggiungi portata</button></div>'+
+ '<label><input type="checkbox" '+(m.showPrice?'checked ':'')+'onchange="ed.showPrice=this.checked"> Mostra il prezzo sul menu stampato</label>'+
+ '<div class="bar"><button class="b" onclick="saveMenu()">Salva</button><button class="b g" onclick="ed=null;render()">Annulla</button><button class="b g" onclick="prn(false)">Stampa A4</button><button class="b g" onclick="prn(true)">Condividi immagine</button>'+(D.menus.some(x=>x.id===m.id)?'<button class="b g" onclick="dup()">Duplica</button><button class="b r" onclick="del()">Elimina</button>':'')+'</div></div><div><div class="card" id="sum"></div></div></div>'}
+function courseRow(c,i){return '<div class="card" style="box-shadow:none;padding:12px"><div class="row"><div><label>Portata</label><select onchange="ed.courses['+i+'].label=this.value">'+opts(LB,c.label)+'</select></div><div><label>Piatto</label><select onchange="ed.courses['+i+'].dish=this.value;refresh()">'+dishOpts(c.dish)+'</select></div></div><label>Descrizione sul menu (se vuota usa il nome del piatto)</label><input value="'+esc(c.text)+'" oninput="ed.courses['+i+'].text=this.value"><div class="bar" style="margin-top:8px"><button class="b g s" onclick="mv('+i+',-1)">▲</button><button class="b g s" onclick="mv('+i+',1)">▼</button><button class="b r s" onclick="rm('+i+')">Togli</button></div></div>'}
+function rer(){$('#cs').innerHTML=ed.courses.map(courseRow).join('');refresh()}
+function addCourse(){ed.courses.push({label:'Primo',dish:'',text:''});rer()}
+function mv(i,d){const j=i+d;if(j<0||j>=ed.courses.length)return;[ed.courses[i],ed.courses[j]]=[ed.courses[j],ed.courses[i]];rer()}
+function rm(i){ed.courses.splice(i,1);rer()}
+function refresh(){if(!ed)return;const c=menuCost(ed),s=num(ed.sell),al=menuAllergens(ed);let h='<h3>Costo del menu</h3><div class="kpis" style="grid-template-columns:1fr 1fr"><div class="kpi"><b>'+eur(c.pp)+'</b><span>costo a persona</span></div><div class="kpi"><b>'+(s?pc(c.pp/s*100):'—')+'</b><span>food cost</span></div></div>'+
+  '<div class="note">Con il '+D.st.fc+'% di food cost il prezzo a persona consigliato è <b>'+eur(c.pp/(D.st.fc/100))+'</b>.</div>';
+  if(c.miss.length)h+='<div class="note" style="background:var(--warnbg)">Costo incompleto per: <b>'+esc(c.miss.join(', '))+'</b>.</div>';
+  h+='<h3>Allergeni</h3><p>'+(al.length?al.map(a=>'<span class="tag warn">'+esc(a)+'</span>').join(' '):'<span class="mut">Nessuno segnato nei piatti collegati.</span>')+'</p>';$('#sum').innerHTML=h}
+function saveMenu(){if(!ed.name.trim())return toast('Scrivi il nome del menu');const i=D.menus.findIndex(x=>x.id===ed.id);i>=0?D.menus[i]=ed:D.menus.push(ed);save();ed=null;toast('Menu salvato');render()}
+function dup(){const c=JSON.parse(JSON.stringify(ed));c.id=uid('m');c.name+=' (copia)';ed=c;render()}
+function del(){if(!confirm('Eliminare questo menu?'))return;D.menus=D.menus.filter(x=>x.id!==ed.id);if(D.quotes)D.quotes.forEach(q=>{if(q.menu===ed.id)q.menu=''});save();ed=null;render()}
+function courseText(c){const d=D.dishes.find(x=>x.id===c.dish);return c.text||(d?d.name:'')}
+function menuBlocks(m){const b=[{t:'brand',x:brand(),c:1},{t:'sp',n:2},{t:'title',x:m.name,c:1},{t:'sub',x:m.kind,c:1}];if(m.intro)b.push({t:'sp'},{t:'p',x:m.intro,c:1});b.push({t:'sp',n:2});
+  for(const c of m.courses){const t=courseText(c);if(!t)continue;b.push({t:'sub',x:c.label.toUpperCase(),c:1},{t:'p',x:t,c:1},{t:'sp'})}
+  const al=menuAllergens(m);if(al.length)b.push({t:'sp'},{t:'sub',x:'Allergeni: '+al.join(', '),c:1});
+  if(m.showPrice&&num(m.sell))b.push({t:'sp'},{t:'h',x:eur(num(m.sell))+' a persona',c:1});return b}
+function prn(share){if(!ed.name.trim())return toast('Scrivi il nome del menu');const b=menuBlocks(ed);share?shareDoc(b,'menu_'+ed.name.replace(/\W+/g,'_')):printDoc(b,'menu')}
+render();
+</script></body></html>
