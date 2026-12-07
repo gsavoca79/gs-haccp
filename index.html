@@ -171,6 +171,7 @@ dialog{border-radius:18px;background:var(--panel);color:var(--txt);border-color:
 dialog::backdrop{background:rgba(20,30,25,.45)}
 .filled{border-color:var(--gold)!important;background:var(--tint)!important}
 .thumb{border-radius:10px}
+.mobonly{display:none}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 /* voci di menu a schede */
 .menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-bottom:var(--s4)}
@@ -226,6 +227,9 @@ details.more>*:last-child{margin-bottom:14px}
   #view td:first-child{flex:1 1 100%}
   #view td:last-child:not(:first-child){flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px}
   #view td:last-child .b,#view td .b{flex:1 1 auto;min-height:42px;padding:8px 12px;font-size:14px}
+  #sbadge:not(.bad){display:none}
+  header.top .opx{display:none!important}
+  .mobonly{display:block!important}
   .grid{gap:0}
   .card{padding:16px}
   .bar>input,.bar>select{flex:1 1 100%;width:100%!important}.bar>span[style*="flex:1"]{display:none}
@@ -649,7 +653,7 @@ V.oggi=()=>{
   const n=scad.length+low.length+tAlert;
   const det=[];if(scad.length)det.push(scad.length+' in scadenza o scaduti');if(low.length)det.push(low.length+' sotto scorta');if(tAlert)det.push(tAlert+' temperature fuori soglia');
   return '<h2>Tracciabilità</h2>'+
-  '<div class="card"><div class="ucard"><div class="bigmono">GS</div><div><small>La tua sede</small><b>Giuseppe Savoca</b><div class="mut" style="font-size:14px">Private Luxury Chef · HACCP</div></div></div></div>'+
+  '<div class="card"><div class="ucard"><div class="bigmono">GS</div><div><small>La tua sede</small><b>Giuseppe Savoca</b><div class="mut" style="font-size:14px">Private Luxury Chef · HACCP</div><div class="mobonly"><label style="margin:8px 0 3px">Operatore</label><select style="min-height:42px" onchange="A.setOp(this.value)">'+opts(S.settings.operators&&S.settings.operators.length?S.settings.operators:['Operatore'],OPN())+'</select></div></div></div></div>'+
   (n?'<div class="ban warn"><span>⚠</span><span>Da controllare oggi<small>'+det.join(' · ')+'</small></span></div>':'<div class="ban ok"><span>✓</span><span>Tutto in ordine<small>Nessuna scadenza imminente né temperatura fuori soglia.</small></span></div>')+
   '<div class="sub-t">La tua tracciabilità</div><div class="sub-d">Alimenti, preparazioni ed etichette a portata di mano.</div>'+
   '<div class="menu">'+
@@ -1016,7 +1020,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-07.24';
+const APP_VER='2026-12-07.26';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
@@ -1054,7 +1058,7 @@ async function ghReq(method,path,body,accept){
 async function ghGet(p){const R='/repos/'+S.settings.ghRepo;const j=await ghReq('GET',R+'/contents/'+p);if(!j)return null;
   let t;if(j.content&&j.encoding==='base64')t=b64d(j.content);else{const b=await ghReq('GET',R+'/git/blobs/'+j.sha);t=b64d(b.content)}return {sha:j.sha,text:t}}
 const ghPut=(p,text,sha,msg)=>ghReq('PUT','/repos/'+S.settings.ghRepo+'/contents/'+p,{message:msg||'sync',content:b64e(text),sha:sha||undefined});
-function syMsg(m,bad){const e=document.getElementById('sy_st');if(e){e.textContent=m;e.style.color=bad?'var(--bad)':'var(--mut)'}const b=document.getElementById('sbadge');if(b){b.textContent=m.length>26?(bad?'Sync: errore':'Sync…'):m;b.style.color=bad?'var(--bad)':''}}
+function syMsg(m,bad){const e=document.getElementById('sy_st');if(e){e.textContent=m;e.style.color=bad?'var(--bad)':'var(--mut)'}const b=document.getElementById('sbadge');if(b){b.textContent=m.length>26?(bad?'Sync: errore':'Sync…'):m;b.style.color=bad?'var(--bad)':'';b.className=bad?'bad':''}}
 const hhmm=()=>{const d=new Date();return z2(d.getHours())+':'+z2(d.getMinutes())};
 async function syncPhotos(){
   const keys=new Set();for(const it of S.items)if(it.photo)keys.add(it.photo);for(const d of S.docs)if(d.photo)keys.add(d.photo);
