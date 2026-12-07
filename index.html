@@ -353,7 +353,7 @@ function drawLabel(cv,d,wmm,hmm){
   const bf=Math.max(9,Math.round(HS*(small?0.075:0.055)));
   c.font='bold '+bf+'px Arial';
   let br=S.settings.brand||'';while(c.measureText(br).width>iw&&br.length>4)br=br.slice(0,-1);
-  if(!small||H>=110){c.fillText(br,m,y);y+=bf+3;c.fillRect(m,y,iw,2);y+=6}
+  if(!small||H>=110){c.fillText(br,m+Math.round((iw-c.measureText(br).width)/2),y);y+=bf+3;c.fillRect(m,y,iw,2);y+=6}
   /* allergeni e senza glutine: riservati in basso, hanno la precedenza */
   const fs=Math.max(10,Math.round(HS*(small?0.17:0.07)));
   let badgeW=0;const bf2=Math.max(10,Math.round(HS*(small?0.17:0.07)));
@@ -1204,7 +1204,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-07.49';
+const APP_VER='2026-12-07.50';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
