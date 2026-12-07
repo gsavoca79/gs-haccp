@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#22745a"><title>Fatture · GS</title><link rel="stylesheet" href="suite.css"></head>
+<body><div id="app"></div><script src="suite.js"></script><script>
+let view='lista',ed=null,flt='';const KD=['Fattura','Ricevuta'],ST=['Emessa','Pagata','Annullata'],TG={Emessa:'warn',Pagata:'ok',Annullata:'bad'},PAY=['Bonifico','Contanti','Carta','Assegno','Altro'];
+function go(v){view=v;ed=null;render()}
+function ymdNow(){const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')}
+function fdt(d){return d?String(d).split('-').reverse().join('/'):''}
+function render(){let h='<h2>Fatture e ricevute</h2>'+tabs([['lista','Archivio'],['imp','Impostazioni']],view,'go');h+=view==='imp'?settingsHTML():ed?editor():list();shell('Fatture',h);if(ed)refresh()}
+/* numerazione progressiva per tipo e anno: ricavata dai documenti esistenti, quindi sicura anche con la sincronizzazione */
+function nextNum(kind,date){const p=(kind==='Fattura'?'F':'R'),y=String(date||ymdNow()).slice(0,4),re=new RegExp('^'+p+'-'+y+'-(\\d+)$');let m=0;for(const d of D.invoices){const r=re.exec(d.num||'');if(r)m=Math.max(m,+r[1])}return p+'-'+y+'-'+String(m+1).padStart(3,'0')}
+function calc(d){const net=(d.lines||[]).reduce((s,l)=>s+(num(l.q)||0)*(num(l.p)||0),0),vat=net*(num(d.vat)||0)/100,bollo=d.bollo?2:0;return{net,vat,bollo,tot:net+vat+bollo}}
+function qcalc(q){const g=num(q.guests)||0,m=D.menus.find(x=>x.id===q.menu),pp=num(q.ppOver)>0?num(q.ppOver):(m?menuCost(m).pp:0);
+  const food=pp*g,staff=(num(q.staffN)||0)*(num(q.staffH)||0)*(num(q.hourly)||0),trip=(num(q.km)||0)*(num(q.kmRate)||0),extra=(q.extras||[]).reduce((s,e)=>s+(num(e.a)||0),0);
+  const cost=food+staff+trip+extra,mg=Math.min(95,num(q.margin)||0),f=1/(1-mg/100);return{pp,food,staff,trip,f,m,g}}
+function list(){const ds=D.invoices.filter(d=>!flt||d.kind===flt).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.num||'').localeCompare(a.num||''));
+  const live=D.invoices.filter(d=>d.status!=='Annullata'),paid=live.filter(d=>d.status==='Pagata').reduce((s,d)=>s+calc(d).tot,0),open=live.filter(d=>d.status==='Emessa').reduce((s,d)=>s+calc(d).tot,0);
+  return '<div class="kpis"><div class="kpi"><b>'+D.invoices.length+'</b><span>documenti</span></div><div class="kpi"><b>'+eur(open)+'</b><span>da incassare</span></div><div class="kpi"><b>'+eur(paid)+'</b><span>incassati</span></div></div>'+
+  '<div class="card"><div class="bar" style="margin-top:0"><button class="b" onclick="newD(\'Fattura\')">Nuova fattura</button><button class="b g" onclick="newD(\'Ricevuta\')">Nuova ricevuta</button><select style="width:auto" onchange="flt=this.value;render()"><option value="">Tutti</option>'+opts(KD,flt)+'</select></div>'+
+  (ds.length?ds.map(d=>{const c=calc(d);return '<div class="item" onclick="editD(\''+d.id+'\')"><div><b>'+esc(d.client||'Senza nome')+'</b><small>'+esc(d.num)+' · '+esc(fdt(d.date))+' · '+d.kind+'</small></div><div class="right"><b>'+eur(c.tot)+'</b><br><span class="tag '+TG[d.status]+'">'+d.status+'</span></div></div>'}).join(''):'<p class="mut">Nessun documento. Crea il primo con “Nuova fattura” o “Nuova ricevuta”.</p>')+
+  '<div class="note" style="margin-top:12px">Questa pagina prepara la copia in A4 da consegnare al cliente. Per la fattura vera e propria usa il canale previsto dal tuo regime (ad esempio la fattura elettronica tramite SDI).</div></div>'}
+function newD(kind){const date=ymdNow();ed={id:uid('i'),kind,num:nextNum(kind,date),date,client:'',caddr:'',cvat:'',cdest:'',lines:[{d:'',q:1,p:''}],vat:kind==='Fattura'?D.st.vat:0,bollo:false,pay:'Bonifico',due:'',status:'Emessa',notes:'',qref:'',isNew:true};render()}
+function editD(id){ed=JSON.parse(JSON.stringify(D.invoices.find(d=>d.id===id)));render()}
+function kindChg(v){ed.kind=v;if(ed.isNew){ed.num=nextNum(v,ed.date);ed.vat=v==='Fattura'?D.st.vat:0}render()}
+function dateChg(v){ed.date=v;if(ed.isNew)ed.num=nextNum(ed.kind,v);const e=$('#nm');if(e)e.textContent=ed.num}
+function fromQ(id){if(!id)return;const q=D.quotes.find(x=>x.id===id);if(!q)return;const c=qcalc(q),r=n=>Math.round(n*100)/100,L=[];
+  if(c.g&&c.food>0)L.push({d:'Menu'+(c.m?' · '+c.m.name:'')+' ('+c.g+' ospiti)',q:c.g,p:r(c.pp*c.f)});if(c.staff>0)L.push({d:'Servizio e personale',q:1,p:r(c.staff*c.f)});if(c.trip>0)L.push({d:'Trasferta',q:1,p:r(c.trip*c.f)});
+  for(const e of q.extras||[])if(num(e.a))L.push({d:e.d||'Altro',q:1,p:r(num(e.a)*c.f)});
+  ed.lines=L.length?L:[{d:'',q:1,p:''}];ed.client=q.client||ed.client;ed.vat=ed.kind==='Fattura'?(num(q.vat)||0):0;ed.qref=q.num;if(q.date&&!ed.notes)ed.notes='Servizio del '+fdt(q.date)+(q.place?' · '+q.place:'')+' (rif. preventivo '+q.num+')';render()}
+function lnRow(l,i){return '<div class="row" style="margin-bottom:8px;align-items:end;grid-template-columns:2fr 70px 100px auto"><div><label>Descrizione</label><input value="'+esc(l.d)+'" oninput="ed.lines['+i+'].d=this.value"></div><div><label>Q.tà</label><input type="number" inputmode="decimal" value="'+esc(l.q)+'" oninput="ed.lines['+i+'].q=this.value;refresh()"></div><div><label>Prezzo €</label><input type="number" step="0.01" inputmode="decimal" value="'+esc(l.p)+'" oninput="ed.lines['+i+'].p=this.value;refresh()"></div><div><button class="b r s" onclick="rmLn('+i+')">Togli</button></div></div>'}
+function editor(){const d=ed,qs=D.quotes.slice().sort((a,b)=>(b.num||'').localeCompare(a.num||''));
+ return '<div class="grid"><div class="card"><h3>'+d.kind+' <span id="nm">'+esc(d.num)+'</span></h3>'+
+ '<div class="row"><div><label>Tipo</label><select onchange="kindChg(this.value)"'+(d.isNew?'':' disabled')+'>'+opts(KD,d.kind)+'</select></div><div><label>Data di emissione</label><input type="date" value="'+esc(d.date)+'" oninput="dateChg(this.value)"></div></div>'+
+ (qs.length?'<label>Compila da un preventivo (facoltativo)</label><select onchange="fromQ(this.value)"><option value="">— nessuno —</option>'+qs.map(q=>'<option value="'+q.id+'">'+esc(q.num)+' · '+esc(q.client||'')+' · '+esc(q.status)+'</option>').join('')+'</select>':'')+
+ '<h3 style="margin-top:18px">Cliente</h3><label>Nome o ragione sociale</label><input value="'+esc(d.client)+'" oninput="ed.client=this.value"><label>Indirizzo</label><input value="'+esc(d.caddr)+'" oninput="ed.caddr=this.value">'+
+ '<div class="row"><div><label>P.IVA o codice fiscale</label><input value="'+esc(d.cvat)+'" oninput="ed.cvat=this.value"></div><div><label>Codice SDI o PEC</label><input value="'+esc(d.cdest)+'" oninput="ed.cdest=this.value"></div></div>'+
+ '<h3 style="margin-top:18px">Voci</h3><div id="ln">'+d.lines.map(lnRow).join('')+'</div><div class="bar"><button class="b g" onclick="addLn()">Aggiungi voce</button></div>'+
+ '<div class="row"><div><label>IVA %</label><input type="number" value="'+esc(d.vat)+'" oninput="ed.vat=this.value;refresh()"></div><div><label>Marca da bollo € 2</label><select onchange="ed.bollo=this.value===\'1\';refresh()"><option value="0"'+(d.bollo?'':' selected')+'>No</option><option value="1"'+(d.bollo?' selected':'')+'>Sì</option></select></div></div>'+
+ '<h3 style="margin-top:18px">Pagamento</h3><div class="row"><div><label>Modalità</label><select onchange="ed.pay=this.value">'+opts(PAY,d.pay)+'</select></div><div><label>Scadenza</label><input type="date" value="'+esc(d.due)+'" oninput="ed.due=this.value"></div><div><label>Stato</label><select onchange="ed.status=this.value">'+opts(ST,d.status)+'</select></div></div>'+
+ '<label>Note</label><textarea oninput="ed.notes=this.value">'+esc(d.notes)+'</textarea>'+
+ lhSwitchHTML()+'<div class="bar"><button class="b" onclick="saveD()">Salva</button><button class="b g" onclick="cancel()">Annulla</button><button class="b g" onclick="prn(false)">Stampa A4</button><button class="b g" onclick="prn(true)">Condividi immagine</button>'+(!d.isNew?'<button class="b g" onclick="dupD()">Duplica</button><button class="b r" onclick="delD()">Elimina</button>':'')+'</div></div><div><div class="card" id="sum"></div></div></div>'}
+function reLn(){$('#ln').innerHTML=ed.lines.map(lnRow).join('');refresh()}
+function addLn(){ed.lines.push({d:'',q:1,p:''});reLn()}function rmLn(i){ed.lines.splice(i,1);if(!ed.lines.length)ed.lines.push({d:'',q:1,p:''});reLn()}
+function refresh(){if(!ed)return;const c=calc(ed);$('#sum').innerHTML='<h3>Totali</h3><table><tr><td>Imponibile</td><td class="right">'+eur(c.net)+'</td></tr><tr><td>IVA '+pc(num(ed.vat)||0)+'</td><td class="right">'+eur(c.vat)+'</td></tr>'+(c.bollo?'<tr><td>Imposta di bollo</td><td class="right">'+eur(c.bollo)+'</td></tr>':'')+'</table><div class="kpis" style="margin-top:12px;grid-template-columns:1fr"><div class="kpi"><b>'+eur(c.tot)+'</b><span>totale documento</span></div></div>'+
+  (!D.st.piva&&!D.st.cf?'<div class="note" style="background:var(--warnbg)">Mancano partita IVA e codice fiscale: inseriscili in Impostazioni per vederli sul documento.</div>':'')}
+function ok(){if(!ed.client.trim()){toast('Scrivi il nome del cliente');return false}if(!ed.lines.some(l=>(num(l.p)||0)&&String(l.d).trim())){toast('Aggiungi almeno una voce con descrizione e prezzo');return false}return true}
+function saveD(){if(!ok())return;const o=Object.assign({},ed);delete o.isNew;o.lines=o.lines.filter(l=>String(l.d).trim()||num(l.p));const i=D.invoices.findIndex(x=>x.id===o.id);if(i>=0)D.invoices[i]=o;else{o.num=nextNum(o.kind,o.date);D.invoices.push(o)}save();ed=null;toast('Documento salvato');render()}
+function cancel(){ed=null;render()}
+function dupD(){const c=JSON.parse(JSON.stringify(ed));c.id=uid('i');c.date=ymdNow();c.num=nextNum(c.kind,c.date);c.status='Emessa';c.isNew=true;ed=c;render()}
+function delD(){if(!confirm('Eliminare questo documento? Il suo numero resterebbe un buco nella numerazione: se serve annullarlo, usa lo stato “Annullata”.'))return;D.invoices=D.invoices.filter(x=>x.id!==ed.id);save();ed=null;render()}
+function blocks(d){const c=calc(d),s=D.st,B=[{t:'issue',l:d.kind,n:d.num,d:fdt(d.date)}];
+  const em=[s.co||'Giuseppe Savoca',s.addr,s.piva?'P.IVA '+s.piva:'',s.cf?'C.F. '+s.cf:''].filter(Boolean).join(' · ');B.push({t:'p',sm:1,x:em});
+  B.push({t:'h',x:'Cliente'});B.push({t:'kv',k:'Intestato a',v:d.client});if(d.caddr)B.push({t:'kv',k:'Indirizzo',v:d.caddr});if(d.cvat)B.push({t:'kv',k:'P.IVA / C.F.',v:d.cvat});if(d.cdest)B.push({t:'kv',k:'Codice SDI / PEC',v:d.cdest});
+  B.push({t:'h',x:'Dettaglio'});for(const l of d.lines){const q=num(l.q)||0,p=num(l.p)||0;if(!String(l.d).trim()&&!p)continue;B.push({t:'row',l:l.d+(q!==1?' ('+q+' × '+eur(p)+')':''),r:eur(q*p)})}
+  B.push({t:'row',l:'Imponibile',r:eur(c.net)});if(c.vat>0||num(d.vat)>0)B.push({t:'row',l:'IVA '+pc(num(d.vat)||0),r:eur(c.vat)});if(c.bollo)B.push({t:'row',l:'Imposta di bollo',r:eur(c.bollo)});B.push({t:'row',b:1,l:'Totale',r:eur(c.tot)});
+  if(s.regime)B.push({t:'p',sm:1,x:s.regime});
+  B.push({t:'h',x:'Pagamento'});B.push({t:'kv',k:'Modalità',v:d.status==='Pagata'?d.pay+' · pagato':d.pay});if(d.due&&d.status!=='Pagata')B.push({t:'kv',k:'Scadenza',v:fdt(d.due)});if(d.pay==='Bonifico'&&s.iban)B.push({t:'kv',k:'IBAN',v:s.iban});if(s.payTerms)B.push({t:'p',sm:1,x:s.payTerms});
+  B.push({t:'notes',x:d.notes||'',n:3});return B}
+function prn(share){if(!ok())return;const b=blocks(ed);share?shareDoc(b,ed.kind.toLowerCase()+'_'+ed.num,null):printDoc(b,ed.kind.toLowerCase(),null)}
+render();
+</script></body></html>

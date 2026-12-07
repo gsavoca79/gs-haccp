@@ -10,11 +10,11 @@ const SK='gs_suite_v1',HK='gs_haccp_v1';
 const HOME=location.protocol==='file:'?'GS_HACCP_App.html':'index.html';
 try{const t=localStorage.getItem('gs_theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}
 function jget(k,d){try{const r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
-let D=Object.assign({list:[],dishes:[],menus:[],quotes:[],st:{}},jget(SK,{}));
-D.st=Object.assign({vat:10,hourly:25,margin:35,km:0.5,fc:30,qn:0,terms:'Preventivo valido 30 giorni. Acconto del 30% alla conferma, saldo a fine servizio.',phone:'',email:'',web:'giuseppesavoca.it',ig:'@giuseppesavocachef'},D.st);
+let D=Object.assign({list:[],dishes:[],menus:[],quotes:[],invoices:[],st:{}},jget(SK,{}));
+D.st=Object.assign({vat:10,hourly:25,margin:35,km:0.5,fc:30,qn:0,terms:'Preventivo valido 30 giorni. Acconto del 30% alla conferma, saldo a fine servizio.',phone:'',email:'',web:'giuseppesavoca.it',ig:'@giuseppesavocachef',co:'Giuseppe Savoca',addr:'',piva:'',cf:'',iban:'',regime:'',payTerms:'Pagamento a ricezione del documento.'},D.st);
 D.del=D.del||{};D.stu=D.stu||0;
 const hsh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h};
-const COLS=[['list',x=>nk(x.name)],['dishes',x=>x.id],['menus',x=>x.id],['quotes',x=>x.id]];
+const COLS=[['list',x=>nk(x.name)],['dishes',x=>x.id],['menus',x=>x.id],['quotes',x=>x.id],['invoices',x=>x.id]];
 let HM2=jget('gs_suite_h1',{});
 function stampD(){const n=Date.now(),seen={};for(const [c,kf] of COLS){for(const x of D[c]){const k=c+':'+kf(x),{u,...r}=x,h=hsh(JSON.stringify(r));seen[k]=1;if(HM2[k]===undefined){HM2[k]=h;if(!x.u)x.u=n}else if(HM2[k]!==h){HM2[k]=h;x.u=n}}}
   for(const k in HM2)if(!seen[k]){delete HM2[k];D.del[k]=n}
@@ -29,7 +29,7 @@ const syOn=()=>!!(hs().ghToken&&/^[\w.\-]+\/[\w.\-]+$/.test(hs().ghRepo||''));
 const b64e=s=>btoa(unescape(encodeURIComponent(s))),b64d=s=>decodeURIComponent(escape(atob(String(s).replace(/\s/g,''))));
 async function ghq(method,path,body){const r=await fetch('https://api.github.com/repos/'+hs().ghRepo+path,{method,cache:'no-store',headers:Object.assign({Authorization:'Bearer '+hs().ghToken,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
   if(r.status===404&&method==='GET')return null;if(!r.ok){const e=new Error(r.status===401?'Chiave non valida o scaduta':r.status===403?'La chiave non ha i permessi':r.status===404?'Repository non trovato':'Errore GitHub '+r.status);e.status=r.status;throw e}return r.json()}
-function mergeS(L,R){R=R||{};const out={list:[],dishes:[],menus:[],quotes:[],st:L.st,del:{},stu:L.stu||0};
+function mergeS(L,R){R=R||{};const out={list:[],dishes:[],menus:[],quotes:[],invoices:[],st:L.st,del:{},stu:L.stu||0};
   const dl={...(R.del||{})};for(const k in (L.del||{}))dl[k]=Math.max(dl[k]||0,L.del[k]);
   for(const [c,kf] of COLS){const m=new Map();for(const x of (R[c]||[]))m.set(kf(x),x);for(const x of L[c]){const o=m.get(kf(x));if(!o||(x.u||0)>=(o.u||0))m.set(kf(x),x)}
     out[c]=[...m.entries()].filter(([k,x])=>!(dl[c+':'+k]>(x.u||0))).map(e=>e[1])}
@@ -67,7 +67,7 @@ function menuCost(m){let t=0;const miss=[];for(const c of m.courses||[]){const d
 const ALL=['glutine','crostacei','uova','pesce','arachidi','soia','latte','frutta a guscio','sedano','senape','sesamo','solfiti','lupini','molluschi'];
 function menuAllergens(m){const s=new Set();for(const c of m.courses||[]){const d=D.dishes.find(x=>x.id===c.dish);if(d)(d.all||[]).forEach(a=>s.add(a))}return[...s]}
 /* ---- guscio pagina ---- */
-const APPS=[['foodcost.html','Food cost'],['menu.html','Menu'],['preventivi.html','Preventivi'],[HOME,'HACCP']];
+const APPS=[['foodcost.html','Food cost'],['menu.html','Menu'],['preventivi.html','Preventivi'],['fatture.html','Fatture'],[HOME,'HACCP']];
 function shell(cur,html){document.title=cur+' · GS';
   const hdr='<header class="top"><div class="brandrow"><div class="mono">GS</div><div><b>GIUSEPPE SAVOCA</b><small>Private Luxury Chef</small></div></div><div class="apps">'+APPS.map(a=>'<a href="'+a[0]+'" onclick="location.replace(this.getAttribute(\'href\'));return false" class="'+(a[1]===cur?'on':'')+'">'+a[1]+'</a>').join('')+'</div></header>';
   $('#app').innerHTML=hdr+'<main>'+html+'</main>';}
@@ -91,23 +91,26 @@ function lhIcon(c,kind,x,y,s,col){/* x,y = angolo alto-sinistro, s = lato */c.sa
   if(kind==='ig'){const r=s*0.28;c.beginPath();if(c.roundRect)c.roundRect(x+1,y+1,s-2,s-2,r);else c.rect(x+1,y+1,s-2,s-2);c.stroke();c.beginPath();c.arc(x+s/2,y+s/2,s*0.23,0,7);c.stroke();c.beginPath();c.arc(x+s*0.77,y+s*0.23,s*0.055,0,7);c.fill()}
   else{const h=s*0.76,yy=y+(s-h)/2;c.beginPath();if(c.roundRect)c.roundRect(x+1,yy,s-2,h,s*0.1);else c.rect(x+1,yy,s-2,h);c.stroke();c.beginPath();c.moveTo(x+s*0.08,yy+h*0.14);c.lineTo(x+s/2,yy+h*0.58);c.lineTo(x+s*0.92,yy+h*0.14);c.stroke()}
   c.restore()}
-function letterhead(c,foot){const W=LH.W,H=LH.H,mx=LH.mx;c.textBaseline='top';c.textAlign='left';
-  if(LHMONO.complete&&LHMONO.naturalWidth){const mh=104,mw=mh*LHMONO.naturalWidth/LHMONO.naturalHeight;c.drawImage(LHMONO,W/2-mw/2,56,mw,mh)}
+function lhBlank(){try{return localStorage.getItem('gs_lhmode')==='1'}catch(e){return false}}
+function lhSwitchHTML(){return '<label class="lhsw" style="display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:14px"><input type="checkbox" style="width:auto;min-height:0" '+(lhBlank()?'checked ':'')+'onchange="try{localStorage.setItem(\'gs_lhmode\',this.checked?\'1\':\'0\')}catch(e){}"> Stampa su carta già intestata (lascia vuoti intestazione e piè di pagina)</label>'}
+function letterhead(c,foot){const W=LH.W,H=LH.H,mx=LH.mx;c.textBaseline='top';c.textAlign='left';const BL=lhBlank();
+  if(!BL){if(LHMONO.complete&&LHMONO.naturalWidth){const mh=104,mw=mh*LHMONO.naturalWidth/LHMONO.naturalHeight;c.drawImage(LHMONO,W/2-mw/2,56,mw,mh)}
   c.fillStyle='#1b1b1b';c.font='40px Georgia';lhSp(c,'GIUSEPPE SAVOCA',W/2,178,11);
   c.fillStyle=LH.gold;c.font='bold 17px Arial';lhSp(c,'PRIVATE LUXURY CHEF',W/2,232,8);
-  c.fillStyle=LH.line;c.fillRect(mx,274,W-2*mx,2);c.fillStyle=LH.gold;c.fillRect(W/2-60,273,120,4);
+  c.fillStyle=LH.line;c.fillRect(mx,274,W-2*mx,2);c.fillStyle=LH.gold;c.fillRect(W/2-60,273,120,4)}
   const fi=lhInfo(),y=H-150;
-  if(foot&&foot.length){c.fillStyle='#777';c.font='italic 19px Arial';c.textAlign='center';const n=foot.length;foot.forEach((l,i)=>c.fillText(l,W/2,y-18-(n-i)*26));c.textAlign='left'}
-  c.fillStyle=LH.line;c.fillRect(mx,y,W-2*mx,2);
-  /* riga 1: icone Instagram ed email; riga 2: sito e telefono */
-  const f='21px Arial',is=26,gap=10,sep=60;c.font=f;c.fillStyle='#444';
-  const it=[['ig',fi.ig],['mail',fi.mail]].filter(x=>x[1]);const ws=it.map(x=>is+gap+c.measureText(x[1]).width);const tot=ws.reduce((a,b)=>a+b,0)+sep*(it.length-1);let px=W/2-tot/2;
-  it.forEach((x,i)=>{lhIcon(c,x[0],px,y+20,is,LH.gold);c.fillStyle='#444';c.font=f;c.textAlign='left';c.fillText(x[1],px+is+gap,y+22);px+=ws[i]+sep});
-  const l2=[fi.web,fi.tel].filter(Boolean).join('   ·   ');if(l2){c.fillStyle='#666';c.font='19px Arial';c.textAlign='center';c.fillText(l2,W/2,y+66);c.textAlign='left'}}
+  if(foot&&foot.length){c.fillStyle='#777';c.font='italic 16px Arial';c.textAlign='center';const n=foot.length;foot.forEach((l,i)=>c.fillText(l,W/2,y-16-(n-i)*22));c.textAlign='left'}
+  if(BL)return;c.fillStyle=LH.line;c.fillRect(mx,y,W-2*mx,2);
+  /* un'unica riga: Instagram, email, sito, telefono, stesso corpo (piu' piccolo dell'url di prima, 19px) */
+  const it=[['ig',fi.ig],['mail',fi.mail],[null,fi.web],[null,fi.tel]].filter(x=>x[1]);
+  let fs=16,gap=7,sep=34,tot=0,ws=[];const meas=()=>{c.font=fs+'px Arial';ws=it.map(x=>(x[0]?fs+2+gap:0)+c.measureText(x[1]).width);tot=ws.reduce((a,b)=>a+b,0)+sep*(it.length-1)};
+  meas();while(tot>W-2*mx&&fs>11){fs--;sep=Math.max(18,sep-2);meas()}
+  let px=W/2-tot/2;const ty=y+30;c.textAlign='left';
+  it.forEach((x,i)=>{if(x[0])lhIcon(c,x[0],px,ty-1,fs+2,LH.gold);c.fillStyle='#555';c.font=fs+'px Arial';c.fillText(x[1],px+(x[0]?fs+2+gap:0),ty);px+=ws[i];if(i<it.length-1){c.fillStyle=LH.gold;c.beginPath();c.arc(px+sep/2,ty+fs*0.55,2,0,7);c.fill();px+=sep}})}
 function lhImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
 function printCanvasWeb(cv){const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);const d=f.contentWindow.document;d.open();d.write('<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}html,body{margin:0;padding:0}img{width:210mm;height:297mm;display:block}</style></head><body><img src="'+cv.toDataURL('image/png')+'"></body></html>');d.close();const im=d.querySelector('img');const go=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),120000)};if(im.complete)go();else im.onload=go}
 function docCanvas(bl,foot){const W=LH.W,H=LH.H,mx=LH.mx,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
-  const fl=[];if(foot&&foot.length)for(const t of foot)fl.push(...lhWrap(c,t,'italic 19px Arial',W-2*mx));const top=LH.top,bot=H-150-18-(fl.length?fl.length*26+22:0)-20;
+  const fl=[];if(foot&&foot.length)for(const t of foot)fl.push(...lhWrap(c,t,'italic 16px Arial',W-2*mx));const top=LH.top,bot=H-150-16-(fl.length?fl.length*22+14:0)-20;
   const run=(draw,s)=>{let y=top;const F=(px,w,fam)=>(w?w+' ':'')+Math.round(px*s)+'px '+(fam||'Arial');
     const txt=(t,f,col,lh,ctr,x0,wd)=>{for(const l of lhWrap(c,t,f,wd||W-2*mx)){if(draw){c.font=f;c.fillStyle=col;c.textAlign=ctr?'center':'left';c.fillText(l,ctr?W/2:(x0||mx),y)}y+=lh*s}c.textAlign='left'};
     for(const b of bl){switch(b.t){
@@ -135,10 +138,11 @@ function settingsHTML(){const s=D.st;return '<div class="card"><h3>Valori di cal
  '<div><label>Food cost obiettivo %</label><input id="s_fc" type="number" value="'+s.fc+'"></div><div><label>Margine preventivi %</label><input id="s_margin" type="number" value="'+s.margin+'"></div>'+
  '<div><label>IVA %</label><input id="s_vat" type="number" value="'+s.vat+'"></div><div><label>Tariffa oraria personale €</label><input id="s_hourly" type="number" value="'+s.hourly+'"></div>'+
  '<div><label>Costo trasferta € al km</label><input id="s_km" type="number" step="0.01" value="'+s.km+'"></div></div>'+
+ '<h3 style="margin-top:18px">Dati per fatture e ricevute</h3><label>Intestatario</label><input id="s_co" value="'+esc(s.co)+'"><label>Indirizzo</label><input id="s_addr" value="'+esc(s.addr)+'"><div class="row"><div><label>Partita IVA</label><input id="s_piva" value="'+esc(s.piva)+'"></div><div><label>Codice fiscale</label><input id="s_cf" value="'+esc(s.cf)+'"></div></div><label>IBAN</label><input id="s_iban" value="'+esc(s.iban)+'"><label>Dicitura fiscale (regime, esenzione IVA ecc.)</label><textarea id="s_regime">'+esc(s.regime)+'</textarea><label>Condizioni di pagamento</label><input id="s_payTerms" value="'+esc(s.payTerms)+'"><h3 style="margin-top:18px">Piè di pagina e contatti</h3>'+
  '<label>Sito web (piè di pagina dei documenti)</label><input id="s_web" value="'+esc(/instagram/i.test(s.web||'')?'giuseppesavoca.it':s.web)+'"><label>Instagram (piè di pagina)</label><input id="s_ig" value="'+esc(s.ig||'@giuseppesavocachef')+'"><label>Telefono (sui preventivi)</label><input id="s_phone" value="'+esc(s.phone)+'"><label>Email (sui documenti, vuoto = giuseppesavocachef@gmail.com)</label><input id="s_email" value="'+esc(s.email)+'"><label>Condizioni (in fondo al preventivo)</label><textarea id="s_terms">'+esc(s.terms)+'</textarea>'+
  '<div class="bar"><button class="b" onclick="saveSettings()">Salva</button></div></div>'+
- '<div class="card"><h3>Sincronizzazione</h3><div class="note">Piatti, listino, menu e preventivi si sincronizzano tra Mac e iPhone con lo stesso repository GitHub e la stessa chiave dell\'app HACCP.</div><div class="bar"><button class="b" onclick="syncSuite(true)">Sincronizza ora</button></div><p class="mut" id="sy_s">'+(syOn()?'Attiva':'Non attiva: imposta repository e chiave in HACCP, nelle Impostazioni.')+'</p></div>'+
- '<div class="card"><h3>Copia di sicurezza</h3><div class="note">Piatti, listino, menu e preventivi sono salvati su questo dispositivo. Esporta un file per spostarli su un altro dispositivo o per tenerne una copia.</div><div class="bar"><button class="b g" onclick="expData()">Esporta file</button><label class="b g" style="margin:0;display:inline-flex;align-items:center">Importa file<input type="file" accept=".json" style="display:none" onchange="impData(this.files[0])"></label></div></div>'}
-function saveSettings(){const g=i=>$('#'+i).value;D.st.fc=num(g('s_fc'))||30;D.st.margin=num(g('s_margin'))||0;D.st.vat=num(g('s_vat'))||0;D.st.hourly=num(g('s_hourly'))||0;D.st.km=num(g('s_km'))||0;D.st.web=g('s_web');D.st.ig=g('s_ig');D.st.phone=g('s_phone');D.st.email=g('s_email');D.st.terms=g('s_terms');save();toast('Salvato')}
+ '<div class="card"><h3>Sincronizzazione</h3><div class="note">Piatti, listino, menu, preventivi e fatture si sincronizzano tra Mac e iPhone con lo stesso repository GitHub e la stessa chiave dell\'app HACCP.</div><div class="bar"><button class="b" onclick="syncSuite(true)">Sincronizza ora</button></div><p class="mut" id="sy_s">'+(syOn()?'Attiva':'Non attiva: imposta repository e chiave in HACCP, nelle Impostazioni.')+'</p></div>'+
+ '<div class="card"><h3>Copia di sicurezza</h3><div class="note">Piatti, listino, menu, preventivi e fatture sono salvati su questo dispositivo. Esporta un file per spostarli su un altro dispositivo o per tenerne una copia.</div><div class="bar"><button class="b g" onclick="expData()">Esporta file</button><label class="b g" style="margin:0;display:inline-flex;align-items:center">Importa file<input type="file" accept=".json" style="display:none" onchange="impData(this.files[0])"></label></div></div>'}
+function saveSettings(){const g=i=>$('#'+i).value;D.st.fc=num(g('s_fc'))||30;D.st.margin=num(g('s_margin'))||0;D.st.vat=num(g('s_vat'))||0;D.st.hourly=num(g('s_hourly'))||0;D.st.km=num(g('s_km'))||0;D.st.web=g('s_web');D.st.ig=g('s_ig');D.st.phone=g('s_phone');D.st.email=g('s_email');D.st.terms=g('s_terms');for(const k of ['co','addr','piva','cf','iban','regime','payTerms'])D.st[k]=g('s_'+k);save();toast('Salvato')}
 function expData(){const b=new Blob([JSON.stringify(D)],{type:'application/json'});const f=new File([b],'gs_suite_dati.json',{type:'application/json'});if(isNative()&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='gs_suite_dati.json';a.click()}
-async function impData(f){if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.dishes))throw 0;if(!confirm('Sostituire i dati attuali con quelli del file?'))return;D=Object.assign({list:[],dishes:[],menus:[],quotes:[],st:D.st},o);save();toast('Dati importati');setTimeout(()=>location.reload(),600)}catch(e){toast('File non valido')}}
+async function impData(f){if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.dishes))throw 0;if(!confirm('Sostituire i dati attuali con quelli del file?'))return;D=Object.assign({list:[],dishes:[],menus:[],quotes:[],invoices:[],st:D.st},o);save();toast('Dati importati');setTimeout(()=>location.reload(),600)}catch(e){toast('File non valido')}}

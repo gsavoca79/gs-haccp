@@ -715,7 +715,7 @@ V.gestione=()=>{
   return '<h2>Gestione</h2><div class="menu">'+
   mrow('doc','Dati di prova','Carica o elimina i dati per provare l\'app',"A.go('demo')")+
   mrow('doc','Ricette da stampare','Ricette con ingredienti e dosi, in A4',"A.go('ricette')")+
-  mrow('forn','Food cost','Costo dei piatti e listino prezzi',"location.replace('foodcost.html')")+mrow('forn','Menu','Crea e stampa i menu',"location.replace('menu.html')")+mrow('forn','Preventivi','Preventivi per i clienti',"location.replace('preventivi.html')")+
+  mrow('forn','Food cost','Costo dei piatti e listino prezzi',"location.replace('foodcost.html')")+mrow('forn','Menu','Crea e stampa i menu',"location.replace('menu.html')")+mrow('forn','Preventivi','Preventivi per i clienti',"location.replace('preventivi.html')")+mrow('forn','Fatture e ricevute','Emissione e archivio documenti',"location.replace('fatture.html')")+
   mrow('forn','Fornitori','Elenco, contatti e importazione CSV',"A.go('forn')")+
   mrow('doc','Fatture e documenti','Archivio di acquisto',"A.go('doc')")+
   mrow('forn','Cambia operatore / Esci','Torna alla pagina di apertura',"A.logout()")+
@@ -795,19 +795,22 @@ function lhIcon(c,kind,x,y,s,col){/* x,y = angolo alto-sinistro, s = lato */c.sa
   if(kind==='ig'){const r=s*0.28;c.beginPath();if(c.roundRect)c.roundRect(x+1,y+1,s-2,s-2,r);else c.rect(x+1,y+1,s-2,s-2);c.stroke();c.beginPath();c.arc(x+s/2,y+s/2,s*0.23,0,7);c.stroke();c.beginPath();c.arc(x+s*0.77,y+s*0.23,s*0.055,0,7);c.fill()}
   else{const h=s*0.76,yy=y+(s-h)/2;c.beginPath();if(c.roundRect)c.roundRect(x+1,yy,s-2,h,s*0.1);else c.rect(x+1,yy,s-2,h);c.stroke();c.beginPath();c.moveTo(x+s*0.08,yy+h*0.14);c.lineTo(x+s/2,yy+h*0.58);c.lineTo(x+s*0.92,yy+h*0.14);c.stroke()}
   c.restore()}
-function letterhead(c,foot){const W=LH.W,H=LH.H,mx=LH.mx;c.textBaseline='top';c.textAlign='left';
-  if(LHMONO.complete&&LHMONO.naturalWidth){const mh=104,mw=mh*LHMONO.naturalWidth/LHMONO.naturalHeight;c.drawImage(LHMONO,W/2-mw/2,56,mw,mh)}
+function lhBlank(){try{return localStorage.getItem('gs_lhmode')==='1'}catch(e){return false}}
+function lhSwitchHTML(){return '<label class="lhsw" style="display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:14px"><input type="checkbox" style="width:auto;min-height:0" '+(lhBlank()?'checked ':'')+'onchange="try{localStorage.setItem(\'gs_lhmode\',this.checked?\'1\':\'0\')}catch(e){}"> Stampa su carta già intestata (lascia vuoti intestazione e piè di pagina)</label>'}
+function letterhead(c,foot){const W=LH.W,H=LH.H,mx=LH.mx;c.textBaseline='top';c.textAlign='left';const BL=lhBlank();
+  if(!BL){if(LHMONO.complete&&LHMONO.naturalWidth){const mh=104,mw=mh*LHMONO.naturalWidth/LHMONO.naturalHeight;c.drawImage(LHMONO,W/2-mw/2,56,mw,mh)}
   c.fillStyle='#1b1b1b';c.font='40px Georgia';lhSp(c,'GIUSEPPE SAVOCA',W/2,178,11);
   c.fillStyle=LH.gold;c.font='bold 17px Arial';lhSp(c,'PRIVATE LUXURY CHEF',W/2,232,8);
-  c.fillStyle=LH.line;c.fillRect(mx,274,W-2*mx,2);c.fillStyle=LH.gold;c.fillRect(W/2-60,273,120,4);
+  c.fillStyle=LH.line;c.fillRect(mx,274,W-2*mx,2);c.fillStyle=LH.gold;c.fillRect(W/2-60,273,120,4)}
   const fi=lhInfo(),y=H-150;
-  if(foot&&foot.length){c.fillStyle='#777';c.font='italic 19px Arial';c.textAlign='center';const n=foot.length;foot.forEach((l,i)=>c.fillText(l,W/2,y-18-(n-i)*26));c.textAlign='left'}
-  c.fillStyle=LH.line;c.fillRect(mx,y,W-2*mx,2);
-  /* riga 1: icone Instagram ed email; riga 2: sito e telefono */
-  const f='21px Arial',is=26,gap=10,sep=60;c.font=f;c.fillStyle='#444';
-  const it=[['ig',fi.ig],['mail',fi.mail]].filter(x=>x[1]);const ws=it.map(x=>is+gap+c.measureText(x[1]).width);const tot=ws.reduce((a,b)=>a+b,0)+sep*(it.length-1);let px=W/2-tot/2;
-  it.forEach((x,i)=>{lhIcon(c,x[0],px,y+20,is,LH.gold);c.fillStyle='#444';c.font=f;c.textAlign='left';c.fillText(x[1],px+is+gap,y+22);px+=ws[i]+sep});
-  const l2=[fi.web,fi.tel].filter(Boolean).join('   ·   ');if(l2){c.fillStyle='#666';c.font='19px Arial';c.textAlign='center';c.fillText(l2,W/2,y+66);c.textAlign='left'}}
+  if(foot&&foot.length){c.fillStyle='#777';c.font='italic 16px Arial';c.textAlign='center';const n=foot.length;foot.forEach((l,i)=>c.fillText(l,W/2,y-16-(n-i)*22));c.textAlign='left'}
+  if(BL)return;c.fillStyle=LH.line;c.fillRect(mx,y,W-2*mx,2);
+  /* un'unica riga: Instagram, email, sito, telefono, stesso corpo (piu' piccolo dell'url di prima, 19px) */
+  const it=[['ig',fi.ig],['mail',fi.mail],[null,fi.web],[null,fi.tel]].filter(x=>x[1]);
+  let fs=16,gap=7,sep=34,tot=0,ws=[];const meas=()=>{c.font=fs+'px Arial';ws=it.map(x=>(x[0]?fs+2+gap:0)+c.measureText(x[1]).width);tot=ws.reduce((a,b)=>a+b,0)+sep*(it.length-1)};
+  meas();while(tot>W-2*mx&&fs>11){fs--;sep=Math.max(18,sep-2);meas()}
+  let px=W/2-tot/2;const ty=y+30;c.textAlign='left';
+  it.forEach((x,i)=>{if(x[0])lhIcon(c,x[0],px,ty-1,fs+2,LH.gold);c.fillStyle='#555';c.font=fs+'px Arial';c.fillText(x[1],px+(x[0]?fs+2+gap:0),ty);px+=ws[i];if(i<it.length-1){c.fillStyle=LH.gold;c.beginPath();c.arc(px+sep/2,ty+fs*0.55,2,0,7);c.fill();px+=sep}})}
 function lhImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
 function printCanvasWeb(cv){const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);const d=f.contentWindow.document;d.open();d.write('<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}html,body{margin:0;padding:0}img{width:210mm;height:297mm;display:block}</style></head><body><img src="'+cv.toDataURL('image/png')+'"></body></html>');d.close();const im=d.querySelector('img');const go=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),120000)};if(im.complete)go();else im.onload=go}
 /* ---- Ricetta stampabile ---- */
@@ -874,13 +877,14 @@ function demoLoad(){
   S.temps.sort((a,b)=>String(b.t).localeCompare(String(a.t)));S.log.sort((a,b)=>String(b.t).localeCompare(String(a.t)));S.docs.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   /* suite */
   let D2={};try{D2=JSON.parse(localStorage.getItem('gs_suite_v1')||'{}')||{}}catch(e){}
-  for(const k of ['list','dishes','menus','quotes'])D2[k]=D2[k]||[];D2.st=D2.st||{};D2.del=D2.del||{};
+  for(const k of ['list','dishes','menus','quotes','invoices'])D2[k]=D2[k]||[];D2.st=D2.st||{};D2.del=D2.del||{};
   const sm=o=>Object.assign({demo:1,demoT:T,u:T},o);
   DEMO.list.forEach(l=>D2.list.push(sm({name:l[0],unit:l[1],price:l[2],lock:false})));
   const dishId={};
   DEMO.dishes.forEach((d,i)=>{const id='demo_d'+(i+1);dishId[d[0]]=id;D2.dishes.push(sm({id,name:d[0],cat:d[1],portions:d[2],sell:d[3],lines:d[4].map(l=>({n:l[0],q:l[1],u:l[2],y:l[3]||100})),all:d[5],note:d[6]}))});
   DEMO.menus.forEach((m,i)=>D2.menus.push(sm({id:'demo_m'+(i+1),name:m[0],kind:m[1],sell:m[2],intro:'',showPrice:true,courses:m[3].map(c=>{const [lb,dn]=c.split('|');return{label:lb,dish:dishId[dn]||'',text:''}})})));
   DEMO.quotes.forEach((q,i)=>D2.quotes.push(sm({id:'demo_q'+(i+1),num:'PROVA-'+z2(i+1),created:addDays(d0,-(i*2)),client:q[0],contact:'333 000 00'+z2(i+10),date:addDays(d0,7+i*5),place:q[3],guests:q[1],menu:'demo_m'+(q[2]+1),ppOver:'',staffN:q[1]>15?3:q[1]>8?2:1,staffH:q[1]>15?9:7,hourly:25,km:q[4]*2,kmRate:0.5,extras:i%2?[{d:'Noleggio attrezzature',a:60+i*10}]:[],margin:35,vat:10,status:q[5],notes:i%3===0?'Allergie da confermare.':''})));
+  [['Dott. Bianchi','Fattura','F',1,'Pagata',[['Menu Cena di mare (6 ospiti)',6,95],['Servizio e personale',1,180]]],['Compleanno Giulia','Fattura','F',2,'Emessa',[['Menu Pranzo italiano (12 ospiti)',12,58],['Servizio e personale',1,240],['Trasferta',1,25]]],['Famiglia Rossi','Ricevuta','R',1,'Pagata',[['Cena a domicilio (8 ospiti)',8,85]]]].forEach((v,i)=>{const y=d0.slice(0,4);D2.invoices.push(sm({id:'demo_i'+(i+1),kind:v[1],num:'PROVA-'+v[2]+'-'+z2(v[3]),date:addDays(d0,-(i*3+1)),client:v[0],caddr:'Via di Prova 1, Roma',cvat:'RSSMRA80A01H501U',cdest:'',lines:v[5].map(l=>({d:l[0],q:l[1],p:l[2]})),vat:v[1]==='Fattura'?10:0,bollo:v[1]==='Ricevuta',pay:'Bonifico',due:'',status:v[4],notes:'',qref:''}))});
   try{localStorage.setItem('gs_suite_v1',JSON.stringify(D2))}catch(e){}
   save();toast('Dati di prova caricati');render()}
 function demoClear(){
@@ -889,10 +893,10 @@ function demoClear(){
   S.items=S.items.filter(keep);S.temps=S.temps.filter(keep);S.docs=S.docs.filter(keep);S.log=S.log.filter(keep);S.suppliers=S.suppliers.filter(keep);
   S.settings.demoClr=Date.now();
   try{const D2=JSON.parse(localStorage.getItem('gs_suite_v1')||'null');if(D2){const n=Date.now();D2.del=D2.del||{};
-    for(const [c,kf] of [['list',x=>String(x.name||'').trim().toLowerCase()],['dishes',x=>x.id],['menus',x=>x.id],['quotes',x=>x.id]])D2[c]=(D2[c]||[]).filter(x=>{if(x.demo){D2.del[c+':'+kf(x)]=n;return false}return true});
+    for(const [c,kf] of [['list',x=>String(x.name||'').trim().toLowerCase()],['dishes',x=>x.id],['menus',x=>x.id],['quotes',x=>x.id],['invoices',x=>x.id]])D2[c]=(D2[c]||[]).filter(x=>{if(x.demo){D2.del[c+':'+kf(x)]=n;return false}return true});
     localStorage.setItem('gs_suite_v1',JSON.stringify(D2))}}catch(e){}
   save();toast('Dati di prova eliminati');render()}
-V.demo=()=>{const c=demoCount(),on=c.ing+c.prep>0;return '<h2>Dati di prova</h2><div class="card"><p>Carica dati fittizi per provare tutta l\'app: fornitori, lotti con prezzi, 10 preparazioni con ricetta ed etichette, temperature, documenti, e nella suite 10 piatti con food cost, 4 menu e 10 preventivi.</p>'+
+V.demo=()=>{const c=demoCount(),on=c.ing+c.prep>0;return '<h2>Dati di prova</h2><div class="card"><p>Carica dati fittizi per provare tutta l\'app: fornitori, lotti con prezzi, 10 preparazioni con ricetta ed etichette, temperature, documenti, e nella suite 10 piatti con food cost, 4 menu, 10 preventivi e 3 fatture o ricevute.</p>'+
  (on?'<div class="note">Caricati: '+c.ing+' lotti, '+c.prep+' preparazioni, '+c.temp+' temperature, '+c.doc+' documenti.</div>':'<div class="note">Nessun dato di prova presente.</div>')+
  '<div class="bar"><button class="b" onclick="demoLoad()">Carica dati di prova</button><button class="b r" onclick="demoClear()">Elimina dati di prova</button></div></div>'};
 V.ricette=()=>{
@@ -900,7 +904,7 @@ V.ricette=()=>{
   rows.sort((a,b)=>a.name.localeCompare(b.name,'it'));
   return '<h2>Ricette da stampare</h2><div class="card">'+(rows.length?rows.map(i=>'<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)"><div><b>'+esc(i.name)+'</b><br><small>'+(i.ingredients||[]).length+' ingredienti · ultima '+fmtDT(i.made)+'</small></div><div class="bar" style="margin:0"><button class="b s" onclick="A.recipe(\''+i.id+'\')">Apri e stampa</button><button class="b g s" onclick="A.ingrLabel(\''+i.id+'\')">Etichetta ingredienti</button></div></div>').join(''):'<p class="mut">Nessuna ricetta. Si crea da Preparazioni, quando registri una preparazione con i suoi ingredienti e le dosi.</p>')+'</div><div class="note">Per le ricette di piatti con costo e dosi, usa anche <b>Food cost</b> in Gestione.</div>'};
 V.ricetta=()=>{const it=itemById(RID);if(!it)return '<h2>Ricetta</h2><div class="empty">Preparazione non trovata.</div>';const r=recipeData(it);
-  return '<h2 class="noprint">Ricetta</h2><div class="bar noprint" style="margin-bottom:12px"><button class="b" onclick="A.rprint()">Stampa</button><button class="b g" onclick="A.rshare()">Condividi / salva immagine</button></div>'+
+  return '<h2 class="noprint">Ricetta</h2><div class="bar noprint" style="margin-bottom:4px"><button class="b" onclick="A.rprint()">Stampa</button><button class="b g" onclick="A.rshare()">Condividi / salva immagine</button></div><div class="noprint" style="margin-bottom:12px">'+lhSwitchHTML()+'</div>'+
   '<div class="card noprint" style="margin-bottom:12px"><h3 style="margin-top:0">Foto dell\'impiattamento</h3><small>Compaiono nella ricetta stampata. Restano su questo dispositivo.</small><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">'+[0,1].map(i=>{const p=rphotos(it.name)[i];return '<div>'+(p?'<img src="'+p+'" style="width:100%;height:110px;object-fit:cover;border-radius:8px"><button class="b g" style="width:100%;margin-top:6px" onclick="A.rphotoDel('+i+')">Togli foto '+(i+1)+'</button>':'<label class="b g" style="display:block;text-align:center;padding:38px 6px;cursor:pointer">+ Foto '+(i+1)+'<input type="file" accept="image/*" hidden onchange="A.rphoto('+i+',this)"></label>')+'</div>'}).join('')+'</div></div>'+
   '<div class="card rsheet"><div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)">'+esc(r.brand)+'</div><h2 style="margin:4px 0 12px;display:block!important">'+esc(r.title)+'</h2>'+
   r.meta.map(m=>'<div class="rr"><span>'+esc(m[0])+'</span><b>'+esc(m[1])+'</b></div>').join('')+
@@ -1245,7 +1249,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-07.55';
+const APP_VER='2026-12-07.56';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
