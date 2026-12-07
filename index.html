@@ -171,9 +171,11 @@ dialog{border-radius:18px;background:var(--panel);color:var(--txt);border-color:
 dialog::backdrop{background:rgba(20,30,25,.45)}
 .filled{border-color:var(--gold)!important;background:var(--tint)!important}
 .thumb{border-radius:10px}
-.sbar{margin-bottom:var(--s3)}
-.sbar input{padding-left:46px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%2356605a' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px center;border-radius:14px}
-html[data-theme=dark] .sbar input{background-color:var(--panel2)}
+.hsrch{padding:2px 14px 12px;max-width:1100px;margin:0 auto}
+.hsrch input{width:100%;min-height:44px;padding:6px 14px 6px 44px;font-size:16px;border:0;border-radius:12px;color:#1c1f1d;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%231f6b52' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px center}
+.hsrch input:focus{outline:2px solid var(--gold)}
+@media print{.hsrch{display:none}}
+header.top .mono{border:0;border-radius:10px;background:rgba(255,255,255,.2);font-weight:700;color:#fff}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 /* voci di menu a schede */
 .menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-bottom:var(--s4)}
@@ -230,7 +232,6 @@ details.more>*:last-child{margin-bottom:14px}
   #view td:last-child:not(:first-child){flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px}
   #view td:last-child .b,#view td .b{flex:1 1 auto;min-height:42px;padding:8px 12px;font-size:14px}
   #sbadge:not(.bad){display:none}
-  .sbar{position:sticky;top:0;z-index:3;background:var(--bg);padding:0 0 10px;margin:0 0 4px}
   .grid{gap:0}
   .card{padding:16px}
   .bar>input,.bar>select{flex:1 1 100%;width:100%!important}.bar>span[style*="flex:1"]{display:none}
@@ -246,6 +247,7 @@ details.more>*:last-child{margin-bottom:14px}
     <div class="ttlw"><b class="dt">GIUSEPPE SAVOCA</b><b class="mt" id="ttl"></b><small>Private Luxury Chef · HACCP · <span id="verl"></span></small></div>
     <div class="prn"><span class="dot" id="pdot"></span><span id="pname">Stampante non collegata</span><span id="sbadge" style="margin-left:13px"></span></div>
   </div>
+  <div class="hsrch noprint" id="hsrch"><input id="gsq" type="search" enterkeyhint="search" autocomplete="off" oninput="A.gsearch(this.value)"></div>
   <nav id="nav"></nav>
 </header>
 <main id="view"></main>
@@ -638,7 +640,7 @@ function nav(){
 function opUI(){const e=$('#opsel');if(!e)return;const ops=S.settings.operators&&S.settings.operators.length?S.settings.operators:['Operatore'];e.innerHTML=opts(ops,OPN())}
 let SQ={};
 const NOSRCH=['magazzino'];
-function searchBar(){if(NOSRCH.includes(view))return '';return '<div class="sbar noprint"><input id="gsq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Cerca in '+esc(TITLES[view]||'questa sezione')+'…" value="'+esc(SQ[view]||'')+'" oninput="A.gsearch(this.value)"></div><div id="gnone" class="empty" style="display:none;margin-bottom:14px">Nessun risultato</div>'}
+function searchBar(){const h=$('#hsrch'),i=$('#gsq');if(!h||!i)return '';const off=NOSRCH.includes(view);h.style.display=off?'none':'';i.placeholder='Cerca in '+(TITLES[view]||'questa sezione')+'…';if(document.activeElement!==i)i.value=SQ[view]||'';return off?'':'<div id="gnone" class="empty" style="display:none;margin-bottom:14px">Nessun risultato</div>'}
 function gfilter(){
   const q=(SQ[view]||'').trim().toLowerCase();const v=$('#view');if(!v||NOSRCH.includes(view))return;
   const sel=view==='imp'?'.card':'tr,.mrow,.fi';
@@ -1034,7 +1036,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-07.27';
+const APP_VER='2026-12-07.28';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
