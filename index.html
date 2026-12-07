@@ -260,6 +260,7 @@ details.more>*:last-child{margin-bottom:14px}
 @media(min-width:821px){header.top .mt{display:none!important}.brandrow{padding-top:10px;padding-bottom:6px}}
 @media(max-width:820px){.prn{margin-left:0!important}}
 @media(min-width:821px){.ttlw{display:flex;flex-direction:column;justify-content:space-between;height:34px}.ttlw b.dt{line-height:1;margin-top:3px}.ttlw small{line-height:1;margin-bottom:0;text-align:center}}
+input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-width:0;box-sizing:border-box;min-height:46px;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 </style>
 </head>
 <body>
@@ -1244,7 +1245,7 @@ Object.assign(A,{
 function scanBar(t){return '<div class="bar noprint" style="align-items:center"><button class="b" onclick="A.scanPick(\''+t+'\')">Scansiona con la fotocamera</button><span id="sc_st" class="mut" style="font-size:12px">Fotografa un\'etichetta, un DDT o una fattura: compilo io i campi.</span></div><input id="sc_in" type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scan(this)"><div id="sc_out"></div>'}
 
 /* ===================== sincronizzazione, aggiornamenti, stampa da iPhone ===================== */
-const APP_VER='2026-12-07.53';
+const APP_VER='2026-12-07.55';
 const PAGES_URL='https://gsavoca79.github.io/gs-haccp/';
 const SYNC={busy:false,t:null,applying:false,last:0};
 const HKEY='gs_haccp_h1';
